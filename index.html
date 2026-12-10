@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大肥鱼记账本</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐟</text></svg>">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="大肥鱼记账本">
+<meta name="theme-color" content="#2f9e77">
+<style>
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --ink:#1f2937; --muted:#8a94a6;
+  --accent:#2f9e77; --accent-soft:#e6f5ef; --red:#e5484d; --red-soft:#fdebec;
+  --orange:#f6903d; --line:#eef1f6; --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 16px 60px}
+header.top{display:flex;align-items:baseline;gap:10px;padding:10px 4px 14px;flex-wrap:wrap}
+header.top h1{font-size:22px}
+header.top .sub{color:var(--muted);font-size:12px}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;background:var(--card);padding:8px;border-radius:var(--radius);box-shadow:0 1px 4px rgba(30,50,80,.06);margin-bottom:16px;position:sticky;top:8px;z-index:5}
+nav.tabs button{flex:1;min-width:66px;border:none;background:transparent;padding:9px 4px;border-radius:10px;font-size:14px;color:var(--muted);cursor:pointer;font-family:inherit}
+nav.tabs button.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
+nav.tabs button:hover:not(.active){background:var(--line)}
+section.tab{display:none}
+section.tab.show{display:block}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 4px rgba(30,50,80,.06);padding:16px;margin-bottom:14px}
+.card h3{font-size:15px;margin-bottom:10px}
+.card h3 .hint{font-weight:400;font-size:12px;color:var(--muted);margin-left:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+.stat{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 1px 4px rgba(30,50,80,.06)}
+.stat .t{font-size:12px;color:var(--muted)}
+.stat .v{font-size:20px;font-weight:700;margin-top:2px}
+.v.inc{color:var(--accent)} .v.exp{color:var(--red)}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px}
+button.btn{border:none;border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer;font-family:inherit;background:var(--accent);color:#fff}
+button.btn:hover{filter:brightness(1.06)}
+button.btn.ghost{background:var(--line);color:var(--ink)}
+button.btn.danger{background:var(--red-soft);color:var(--red)}
+button.btn.mini{padding:3px 9px;font-size:12px;border-radius:8px}
+input,select,textarea{border:1px solid #dde3ec;border-radius:10px;padding:8px 10px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{border:1px solid #dde3ec;background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--ink);font-family:inherit}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.typeToggle{display:flex;gap:8px}
+.typeToggle button{flex:1;padding:9px;border-radius:10px;border:1px solid #dde3ec;background:#fff;cursor:pointer;font-size:14px;font-family:inherit;color:var(--muted)}
+.typeToggle button.on-exp{background:var(--red-soft);border-color:var(--red);color:var(--red);font-weight:700}
+.typeToggle button.on-inc{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.banner{border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.banner.warn{background:var(--red-soft);color:var(--red)}
+.banner.info{background:var(--accent-soft);color:var(--accent)}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+table.tbl th{font-size:12px;color:var(--muted);text-align:left;font-weight:400;padding:6px 4px;border-bottom:1px solid var(--line)}
+table.tbl td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.entry-row{cursor:pointer}
+tr.entry-row:hover td{background:#fafbfd}
+.amt-exp{color:var(--red);font-weight:700}
+.amt-inc{color:var(--accent);font-weight:700}
+.day-group{font-size:12px;color:var(--muted);margin:12px 0 2px}
+.month-nav{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.month-nav .ym{font-size:16px;font-weight:700;min-width:110px;text-align:center}
+.bar-wrap{display:flex;gap:14px;align-items:flex-end;height:150px;padding:6px 2px 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bars{display:flex;gap:4px;align-items:flex-end;height:120px}
+.bar{width:16px;border-radius:4px 4px 0 0}
+.bar.inc{background:var(--accent)} .bar.exp{background:var(--orange)}
+.bar-label{font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}
+.progress .fill{height:100%;border-radius:99px;background:var(--accent)}
+.progress .fill.over{background:var(--red)}
+.flex-between{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;background:var(--line);color:var(--muted)}
+.tag.ok{background:var(--accent-soft);color:var(--accent)}
+.tag.late{background:var(--red-soft);color:var(--red)}
+.ptag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;color:#fff;font-weight:700}
+.big-checkin{font-size:16px;padding:12px 22px;border-radius:12px}
+.center{text-align:center}
+.mt8{margin-top:8px}.mt12{margin-top:12px}
+details.acc-details{margin-top:2px}
+details.acc-details summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.person-block{margin-bottom:14px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.person-block:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>🐟 大肥鱼记账本</h1>
+    <span class="sub">jojo & misaki 的合账本 · 数据只存在本地 · 永久免费</span>
+    <span id="file-chip" class="tag ok" style="display:none">✅ 已自动保存到本地文件</span>
+  </header>
+
+  <div id="file-banner"></div>
+
+  <nav class="tabs" id="nav">
+    <button data-tab="home">首页</button>
+    <button data-tab="balance">余额</button>
+    <button data-tab="entries">明细</button>
+    <button data-tab="stats">统计</button>
+    <button data-tab="budget">预算</button>
+    <button data-tab="repay">还款</button>
+    <button data-tab="plan">计划</button>
+    <button data-tab="settings">设置</button>
+  </nav>
+
+  <!-- ================= 首页 ================= -->
+  <section class="tab" id="tab-home">
+    <div class="grid3" id="home-stats"></div>
+
+    <div class="card" id="wallet-card">
+      <h3>💰 钱包总览 <span class="hint">点进「余额」页可以填余额、转账、换汇</span></h3>
+      <div id="wallet-view"></div>
+    </div>
+
+    <div id="home-alerts" class="mt12"></div>
+
+    <div class="card">
+      <h3>✏️ 记一笔</h3>
+      <div class="typeToggle" id="type-toggle">
+        <button id="btn-exp" onclick="setFormType('expense')">支出</button>
+        <button id="btn-inc" onclick="setFormType('income')">收入</button>
+      </div>
+      <div class="grid2 mt8">
+        <div>
+          <label class="f">金额（元）</label>
+          <input id="f-amount" type="number" min="0" step="0.01" placeholder="0.00" style="width:100%">
+        </div>
+        <div>
+          <label class="f">日期</label>
+          <input id="f-date" type="date" style="width:100%">
+        </div>
+      </div>
+      <label class="f">分类</label>
+      <div class="chips" id="f-cats"></div>
+      <div id="f-source-wrap">
+        <label class="f">用什么钱付（谁的哪个账户）</label>
+        <div id="f-sources"></div>
+        <div class="muted small" id="f-source-hint"></div>
+      </div>
+      <div id="f-deposit-wrap" style="display:none">
+        <label class="f">入账到哪个账户（可选）</label>
+        <select id="f-deposit" style="width:100%"></select>
+        <div class="muted small mt8">选了入账账户，工资到账就会自动加进那个账户的余额里～</div>
+      </div>
+      <label class="f">备注（可选）</label>
+      <input id="f-note" type="text" placeholder="比如：午饭、打车、misaki 的东西…" style="width:100%">
+      <div class="row mt12">
+        <button class="btn" id="f-save" onclick="saveEntry()">保存</button>
+        <button class="btn ghost" id="f-cancel" onclick="cancelEdit()" style="display:none">取消编辑</button>
+        <span class="muted small" id="f-editing"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📈 纳斯达克定投 <span class="hint">基金定投属于资金搬砖，不计入收支统计</span></h3>
+      <div id="home-sip"></div>
+    </div>
+
+    <div class="card">
+      <h3>💵 本月发薪日 <span class="hint">在「计划」页设置，工资会自动记收入并入账到对应账户</span></h3>
+      <div id="home-paydays"></div>
+    </div>
+
+    <div class="card">
+      <h3>🕐 最近记录</h3>
+      <div id="home-recent"></div>
+    </div>
+  </section>
+
+  <!-- ================= 余额管理 ================= -->
+  <section class="tab" id="tab-balance">
+    <div id="balance-summary"></div>
+    <div id="balance-cards"></div>
+
+    <div class="card">
+      <h3>🔄 转账 / 换汇 <span class="hint">存去 T+0 理财、换汇到工商 Visa 卡，都用这里记</span></h3>
+      <div class="row">
+        <div><label class="f">日期</label><input id="t-date" type="date" style="width:140px"></div>
+        <div><label class="f">从</label><select id="t-from" style="min-width:150px"></select></div>
+        <div><label class="f">到</label><select id="t-to" style="min-width:150px"></select></div>
+        <div><label class="f">金额（元）</label><input id="t-amount" type="number" min="0" step="0.01" placeholder="0.00" style="width:120px"></div>
+        <div><label class="f">备注</label><input id="t-note" type="text" placeholder="如：换汇 / 存入T+0" style="width:150px"></div>
+        <button class="btn" onclick="addTransfer()">记转账</button>
+      </div>
+      <div id="transfer-list" class="mt12"></div>
+    </div>
+  </section>
+
+  <!-- ================= 明细 ================= -->
+  <section class="tab" id="tab-entries">
+    <div class="card">
+      <div class="month-nav">
+        <button class="btn ghost mini" onclick="shiftMonth('entryMonth',-1)">◀ 上月</button>
+        <div class="ym" id="entry-ym"></div>
+        <button class="btn ghost mini" onclick="shiftMonth('entryMonth',1)">下月 ▶</button>
+        <span class="muted small" id="entry-summary"></span>
+      </div>
+      <div id="entry-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= 统计 ================= -->
+  <section class="tab" id="tab-stats">
+    <div class="card">
+      <div class="month-nav">
+        <button class="btn ghost mini" onclick="shiftMonth('statsMonth',-1)">◀ 上月</button>
+        <div class="ym" id="stats-ym"></div>
+        <button class="btn ghost mini" onclick="shiftMonth('statsMonth',1)">下月 ▶</button>
+      </div>
+      <div class="grid2">
+        <div class="center" id="stats-donut"></div>
+        <div class="legend" id="stats-legend"></div>
+      </div>
+      <p class="muted small mt8">注：还款、转账/换汇、基金定投属于资金往来，不计入这里的收支。</p>
+    </div>
+    <div class="card">
+      <h3>近 6 个月收支 <span class="hint"><span style="color:var(--accent)">■</span> 收入　<span style="color:var(--orange)">■</span> 支出</span></h3>
+      <div class="bar-wrap" id="stats-bars"></div>
+    </div>
+  </section>
+
+  <!-- ================= 预算 ================= -->
+  <section class="tab" id="tab-budget">
+    <div class="card">
+      <h3>月度预算 <span class="hint">给每个支出分类设上限，超支会在首页提醒你</span></h3>
+      <div id="budget-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= 还款 ================= -->
+  <section class="tab" id="tab-repay">
+    <div class="card">
+      <h3>⚙️ 信用设置 <span class="hint">出账日之前用白条/花呗花的钱，自动累积进本期应还账单</span></h3>
+      <table class="tbl">
+        <thead><tr><th>账户</th><th>出账日（每月几号）</th><th>还款日（每月几号）</th></tr></thead>
+        <tbody id="credit-cfg-rows"></tbody>
+      </table>
+      <div class="row mt8">
+        <button class="btn mini" onclick="saveCreditCfg()">保存出账/还款日</button>
+        <span class="muted small">例：出账日 3 号 → 每月 3 号出账单，覆盖「上月 4 号 ~ 本月 2 号」的消费</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📊 本期应还账单 <span class="hint">各自算各自的，最后一起看合计</span></h3>
+      <div id="credit-bills"></div>
+    </div>
+
+    <div class="card">
+      <h3>📋 欠款账单（分期） <span class="hint">之前分期买的东西记在这里，每月自动算进欠款，还完一期少一期</span></h3>
+      <div id="debt-list"></div>
+      <div class="grid3 mt12">
+        <div><label class="f">谁的</label><select id="d-debt-person" style="width:100%"><option value="jojo">jojo</option><option value="misaki">misaki</option></select></div>
+        <div><label class="f">平台</label><select id="d-debt-platform" style="width:100%"><option value="baitiao">京东白条</option><option value="huabei">花呗</option></select></div>
+        <div><label class="f">名称</label><input id="d-debt-label" type="text" placeholder="如：iPhone 分期" style="width:100%"></div>
+      </div>
+      <div class="grid3 mt8">
+        <div><label class="f">每月还（元）</label><input id="d-debt-monthly" type="number" min="0" step="0.01" placeholder="如 250" style="width:100%"></div>
+        <div><label class="f">一共几期</label><input id="d-debt-periods" type="number" min="1" placeholder="如 12" style="width:100%"></div>
+        <div><label class="f">开始月份</label><input id="d-debt-start" type="month" style="width:100%"></div>
+      </div>
+      <div class="mt8"><button class="btn" onclick="addDebt()">添加欠款账单</button>
+        <span class="muted small">每月用白条/花呗的新消费会累计进上面的「本期应还账单」，两边合起来就是全部欠款</span></div>
+    </div>
+
+    <div class="card">
+      <h3>➕ 添加还款记录</h3>
+      <div class="grid3">
+        <div><label class="f">谁的</label>
+          <select id="r-person" onchange="onRepayPersonChange()" style="width:100%"><option value="jojo">jojo</option><option value="misaki">misaki</option></select>
+        </div>
+        <div><label class="f">还哪个</label>
+          <select id="r-platform" style="width:100%"><option value="baitiao">京东白条</option><option value="huabei">花呗</option><option value="other">其他</option></select>
+        </div>
+        <div><label class="f">还款用哪个账户</label>
+          <select id="r-account" style="width:100%"></select>
+        </div>
+      </div>
+      <div class="grid3">
+        <div><label class="f">金额（元）</label><input id="r-amount" type="number" min="0" step="0.01" placeholder="0.00" style="width:100%"></div>
+        <div><label class="f">日期</label><input id="r-date" type="date" style="width:100%"></div>
+        <div><label class="f">备注（可选）</label><input id="r-note" type="text" placeholder="自动还款 / 提前还…" style="width:100%"></div>
+      </div>
+      <div class="row mt12">
+        <button class="btn" onclick="addRepayment()">保存还款记录</button>
+        <span class="muted small">选了还款账户的话，记录完会自动从那个账户余额里扣掉（比如交行卡）</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="month-nav">
+        <button class="btn ghost mini" onclick="shiftMonth('repayMonth',-1)">◀ 上月</button>
+        <div class="ym" id="repay-ym"></div>
+        <button class="btn ghost mini" onclick="shiftMonth('repayMonth',1)">下月 ▶</button>
+        <span class="muted small" id="repay-summary"></span>
+      </div>
+      <div id="repay-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= 计划 ================= -->
+  <section class="tab" id="tab-plan">
+    <div class="card">
+      <h3>💵 工资入账计划 <span class="hint">每月 3 个发薪时间点，到账后一键记收入并自动加进账户余额</span></h3>
+      <div id="plan-list"></div>
+      <div class="row mt12">
+        <div><label class="f">归属</label><select id="p-owner" onchange="renderPlanDepositOptions()"><option value="jojo">jojo</option><option value="misaki">misaki</option></select></div>
+        <div><label class="f">每月几号</label><input id="p-day" type="number" min="1" max="31" placeholder="如 10" style="width:90px"></div>
+        <div><label class="f">名称</label><input id="p-label" type="text" placeholder="如：基本工资" style="width:130px"></div>
+        <div><label class="f">金额（可留空）</label><input id="p-amount" type="number" min="0" step="0.01" placeholder="不确定就空着" style="width:130px"></div>
+        <div><label class="f">入账到</label><select id="p-account" style="min-width:150px"></select></div>
+        <button class="btn" onclick="addSalaryPlan()">添加</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📈 纳斯达克基金定投设置</h3>
+      <div class="row">
+        <label class="row" style="gap:6px;cursor:pointer">
+          <input type="checkbox" id="sip-enabled" onchange="toggleSip()"> 开启每日定投提醒
+        </label>
+        <div style="min-width:160px"><label class="f">每日定投金额（元）</label><input id="sip-amount" type="number" min="0" step="0.01" onchange="saveSipSettings()" style="width:100%"></div>
+        <div style="min-width:160px"><label class="f">现有基金市值（元）</label><input id="sip-market" type="number" min="0" step="0.01" placeholder="当前持有金额" onchange="saveSipSettings()" style="width:100%"></div>
+        <div style="min-width:160px"><label class="f">累计投入本金（元）</label><input id="sip-cost" type="number" min="0" step="0.01" placeholder="含建仓前的投入" onchange="saveSipSettings()" style="width:100%"></div>
+        <div><label class="f">定投日</label>
+          <select id="sip-mode" onchange="saveSipSettings()" style="width:100%">
+            <option value="workday">仅工作日（周一~周五）</option>
+            <option value="everyday">每天</option>
+          </select>
+        </div>
+      </div>
+      <label class="f" style="margin-top:12px">定投资金来源（可多个，打卡时自动从这些账户扣余额）</label>
+      <div id="sip-funding-rows"></div>
+      <div class="row mt8">
+        <select id="sip-f-new-acc" style="min-width:180px"></select>
+        <input id="sip-f-new-amt" type="number" min="0" step="0.01" placeholder="每日金额" style="width:110px">
+        <button class="btn ghost mini" onclick="addSipFunding()">＋添加来源</button>
+        <span class="muted small" id="sip-f-total"></span>
+      </div>
+      <div id="sip-pnl" class="mt8"></div>
+      <p class="muted small mt8">开启后，首页会出现「今日定投」打卡按钮，点一下就记录一笔。市值和本金填数字就好（不用联网抓净值），隔几天更新一次市值就能看到浮盈浮亏～</p>
+    </div>
+
+    <div class="card">
+      <h3>🗓 定投记录</h3>
+      <div class="row">
+        <input id="sip-manual-date" type="date">
+        <input id="sip-manual-amount" type="number" min="0" step="0.01" placeholder="金额" style="width:120px">
+        <button class="btn ghost" onclick="addSipManual()">补记一笔</button>
+        <span class="muted small">（补记不扣账户余额）</span>
+        <span class="muted small" id="sip-total"></span>
+      </div>
+      <div id="sip-list" class="mt8"></div>
+    </div>
+  </section>
+
+  <!-- ================= 设置 ================= -->
+  <section class="tab" id="tab-settings">
+    <div class="card">
+      <h3>🏷 分类管理</h3>
+      <div class="grid2">
+        <div>
+          <label class="f">支出分类</label>
+          <div class="chips" id="cats-expense"></div>
+          <div class="row mt8"><input id="new-cat-expense" type="text" placeholder="新分类名"><button class="btn ghost mini" onclick="addCategory('expense')">添加</button></div>
+        </div>
+        <div>
+          <label class="f">收入分类</label>
+          <div class="chips" id="cats-income"></div>
+          <div class="row mt8"><input id="new-cat-income" type="text" placeholder="新分类名"><button class="btn ghost mini" onclick="addCategory('income')">添加</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>💾 数据保存</h3>
+      <div id="file-status"></div>
+      <div class="row mt12">
+        <button class="btn" onclick="exportCSV()">导出 CSV（Excel 可打开）</button>
+        <button class="btn" onclick="exportJSON()">导出完整备份（JSON）</button>
+        <button class="btn ghost" onclick="document.getElementById('import-file').click()">导入备份</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+        <button class="btn danger" onclick="clearAll()">清空所有数据</button>
+      </div>
+      <p class="muted small mt8">上面是手动备份按钮；更推荐先「绑定数据文件」，之后每次改动自动存进那个文件，再也不怕清缓存。把文件放进 OneDrive / 坚果云 同步文件夹，还能顺便云备份。<br>跨设备对账（免费土办法）：在记账多的那台设备导出 JSON 备份，微信/AirDrop 发给另一台，在那边「导入备份」即可。</p>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+/* ================= 基础数据 ================= */
+var LS_KEY = 'feiyu_jizhang_v1';
+var PALETTE = ['#5b8ff9','#61ddaa','#f6bd16','#7262fd','#f6903d','#78d3f8','#9661bc','#f6a35b','#90c1fd','#ff9ec6'];
+var PEOPLE = [
+  {id:'jojo',   name:'jojo',   color:'#5b8ff9'},
+  {id:'misaki', name:'misaki', color:'#e86ba0'}
+];
+var PLATFORM_LABEL = {baitiao:'京东白条', huabei:'花呗', other:'其他'};
+
+function personById(id){ return PEOPLE.find(function(p){ return p.id===id; }) || {id:id, name:id, color:'#8a94a6'}; }
+function personTag(pid){
+  var p = personById(pid);
+  return '<span class="ptag" style="background:'+p.color+'">'+p.name+'</span>';
+}
+
+function defaultData(){
+  return {
+    entries: [],            // {id,date,type,category,amount,note,accountId}
+    budgets: {},            // {分类: 金额}
+    repayments: [],         // {id,date,person,platform,amount,note}
+    transfers: [],          // {id,date,fromId,toId,amount,note}
+    debts: [],              // 分期欠款 {id,accountId,label,monthly,periods,startMonth}
+    salaryPlan: [],         // {id,owner,day,label,amount,accountId}
+    salaryConfirmed: {},    // {计划id-年月: true}
+    sip: {enabled:false, amount:0, mode:'workday', marketValue:null, cost:null, funding:[]},
+    sipRecords: [],         // {id,date,amount}
+    creditCfg: {            // 每个信用账户的出账日/还款日
+      'jojo-baitiao':   {billingDay:1, dueDay:10},
+      'jojo-huabei':    {billingDay:1, dueDay:10},
+      'misaki-baitiao': {billingDay:1, dueDay:10},
+      'misaki-huabei':  {billingDay:1, dueDay:10}
+    },
+    accounts: [
+      {id:'jojo-bocom',     owner:'jojo',   label:'交行工资卡',      short:'交行卡',   kind:'card',   base:null, since:''},
+      {id:'jojo-wechat',    owner:'jojo',   label:'微信余额',        short:'微信',     kind:'wallet', base:null, since:''},
+      {id:'jojo-alipay',    owner:'jojo',   label:'支付宝',          short:'支付宝',   kind:'wallet', base:null, since:''},
+      {id:'jojo-meal',      owner:'jojo',   label:'饭卡',            short:'饭卡',     kind:'card',   base:null, since:''},
+      {id:'jojo-t0',        owner:'jojo',   label:'交行T+0理财',     short:'T+0理财',  kind:'t0',     base:null, since:''},
+      {id:'jojo-icbc',      owner:'jojo',   label:'工商Visa卡(借记)', short:'工商Visa', kind:'card',   base:null, since:''},
+      {id:'jojo-baitiao',   owner:'jojo',   label:'京东白条',        short:'白条',     kind:'credit', base:null, since:''},
+      {id:'jojo-huabei',    owner:'jojo',   label:'花呗',            short:'花呗',     kind:'credit', base:null, since:''},
+      {id:'misaki-bocom',   owner:'misaki', label:'交行工资卡',      short:'交行卡',   kind:'card',   base:null, since:''},
+      {id:'misaki-wechat',  owner:'misaki', label:'微信余额',        short:'微信',     kind:'wallet', base:null, since:''},
+      {id:'misaki-alipay',  owner:'misaki', label:'支付宝',          short:'支付宝',   kind:'wallet', base:null, since:''},
+      {id:'misaki-meal',    owner:'misaki', label:'饭卡',            short:'饭卡',     kind:'card',   base:null, since:''},
+      {id:'misaki-t0',      owner:'misaki', label:'交行T+0理财',     short:'T+0理财',  kind:'t0',     base:null, since:''},
+      {id:'misaki-baitiao', owner:'misaki', label:'京东白条',        short:'白条',     kind:'credit', base:null, since:''},
+      {id:'misaki-huabei',  owner:'misaki', label:'花呗',            short:'花呗',     kind:'credit', base:null, since:''}
+    ],
+    categories: {
+      expense: ['餐饮','交通','购物','居住','娱乐','医疗','学习','人情','其他'],
+      income: ['工资','奖金','兼职','理财收益','其他']
+    }
+  };
+}
+
+/* ================= 旧版本迁移 ================= */
+function guessPerson(text){ return /misaki/i.test(text||'') ? 'misaki' : 'jojo'; }
+function migrateV1(old){
+  var d = defaultData();
+  if(old.budgets) d.budgets = old.budgets;
+  if(old.salaryConfirmed) d.salaryConfirmed = old.salaryConfirmed;
+  if(old.sip) d.sip = old.sip;
+  if(old.sipRecords) d.sipRecords = old.sipRecords;
+  if(old.categories) d.categories = old.categories;
+  if(old.salaryPlan) d.salaryPlan = old.salaryPlan.map(function(p){
+    return {id:p.id, owner:'jojo', day:p.day, label:p.label, amount:p.amount, accountId:'jojo-bocom'};
+  });
+  if(old.credit){
+    if(old.credit.baitiao) d.creditCfg['jojo-baitiao'] = old.credit.baitiao;
+    if(old.credit.huabei) d.creditCfg['jojo-huabei'] = old.credit.huabei;
+  }
+  if(old.wallet){
+    if(old.wallet.bank && old.wallet.bank.base!=null){
+      var a = d.accounts.find(function(x){ return x.id==='jojo-bocom'; });
+      a.base = old.wallet.bank.base; a.since = old.wallet.bank.since || '';
+    }
+    if(old.wallet.wechat && old.wallet.wechat.base!=null){
+      var w = d.accounts.find(function(x){ return x.id==='jojo-wechat'; });
+      w.base = old.wallet.wechat.base; w.since = old.wallet.wechat.since || '';
+    }
+  }
+  var suffixMap = {bank:'-bocom', wechat:'-wechat', baitiao:'-baitiao', huabei:'-huabei'};
+  d.entries = (old.entries||[]).map(function(e){
+    var p = guessPerson(e.note);
+    var suffix = suffixMap[e.source] || '-bocom';
+    return {id:e.id||uid(), date:e.date, type:e.type, category:e.category, amount:e.amount, note:e.note||'', accountId:p+suffix};
+  });
+  var platMap = {'花呗':'huabei','白条':'baitiao'};
+  d.repayments = (old.repayments||[]).map(function(r){
+    return {id:r.id||uid(), date:r.date, person:guessPerson(r.note), platform:platMap[r.platform]||'other', amount:r.amount, note:r.note||''};
+  });
+  return d;
+}
+
+function mergeAccounts(saved){
+  var baseAccs = defaultData().accounts;
+  var out = baseAccs.map(function(a){
+    var s = (saved||[]).find(function(x){ return x.id===a.id; });
+    return s ? Object.assign({}, a, s) : a;
+  });
+  (saved||[]).forEach(function(s){
+    if(!baseAccs.find(function(a){ return a.id===s.id; })) out.push(s);
+  });
+  return out;
+}
+function normalizeData(d){
+  if(!d || typeof d!=='object') return defaultData();
+  if(!d.accounts) d = migrateV1(d);
+  var base = defaultData();
+  d.creditCfg = Object.assign({}, base.creditCfg, d.creditCfg||{});
+  d.transfers = d.transfers || [];
+  d.debts = d.debts || [];
+  d.sip = Object.assign({}, base.sip, d.sip||{});
+  d.accounts = mergeAccounts(d.accounts);
+  return Object.assign(base, d);
+}
+function loadDB(){
+  try{
+    var s = localStorage.getItem(LS_KEY);
+    if(!s) return defaultData();
+    return normalizeData(JSON.parse(s));
+  }catch(e){ return defaultData(); }
+}
+var db = loadDB();
+function save(){
+  localStorage.setItem(LS_KEY, JSON.stringify(db));
+  scheduleFileSave();
+}
+
+/* ================= 工具 ================= */
+function $(s){ return document.querySelector(s); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function curYM(){ var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1); }
+function ymLabel(ym){ var p=ym.split('-'); return p[0]+'年'+parseInt(p[1],10)+'月'; }
+function fmt(n){ return (Number(n)||0).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function monthStats(ym){
+  var inc=0, exp=0;
+  db.entries.forEach(function(e){
+    if(e.date.indexOf(ym)===0){ if(e.type==='income') inc+=e.amount; else exp+=e.amount; }
+  });
+  return {inc:inc, exp:exp};
+}
+function lastMonths(n){
+  var out=[], d=new Date();
+  for(var i=n-1;i>=0;i--){ var x=new Date(d.getFullYear(), d.getMonth()-i, 1); out.push(x.getFullYear()+'-'+pad(x.getMonth()+1)); }
+  return out;
+}
+function shiftMonth(key, dir){
+  var ym = state[key], p = ym.split('-');
+  var d = new Date(parseInt(p[0],10), parseInt(p[1],10)-1+dir, 1);
+  state[key] = d.getFullYear()+'-'+pad(d.getMonth()+1);
+  renderAll();
+}
+function download(name, content, mime){
+  var blob = new Blob([content], {type:mime});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+
+/* ================= 账户 & 余额 ================= */
+function acc(id){ return db.accounts.find(function(a){ return a.id===id; }); }
+function accLabel(id){ var a=acc(id); return a ? a.label : '—'; }
+function accOwner(id){ var a=acc(id); return a ? a.owner : ''; }
+function accShort(id){ var a=acc(id); return a ? a.short : ''; }
+function accountBalance(accId){
+  var a = acc(accId);
+  if(!a || a.base==null) return null;
+  var delta = 0;
+  db.entries.forEach(function(e){
+    if(e.accountId!==accId || e.date < a.since) return;
+    if(e.type==='expense') delta -= e.amount;
+    else delta += e.amount;
+  });
+  db.transfers.forEach(function(t){
+    if(t.date < a.since) return;
+    if(t.fromId===accId) delta -= t.amount;
+    if(t.toId===accId) delta += t.amount;
+  });
+  db.sipRecords.forEach(function(r){
+    if(!r.parts || r.date < a.since) return;
+    r.parts.forEach(function(p){ if(p.accountId===accId) delta -= p.amount; });
+  });
+  db.repayments.forEach(function(r){
+    if(!r.accountId || r.accountId!==accId || r.date < a.since) return;
+    delta -= r.amount;
+  });
+  return a.base + delta;
+}
+function personAvailable(pid){
+  var accs = db.accounts.filter(function(a){ return a.owner===pid && a.kind!=='credit'; });
+  var set = accs.filter(function(a){ return a.base!=null; });
+  if(!set.length) return null;
+  return set.reduce(function(s,a){ return s + (accountBalance(a.id)||0); }, 0);
+}
+function updateAccount(accId){
+  var input = $('#w-'+accId);
+  var v = input.value;
+  if(v===''){ alert('填一下新的余额数字哦'); return; }
+  var n = parseFloat(v);
+  if(isNaN(n) || n<0){ alert('余额好像不能是负数…'); return; }
+  var a = acc(accId);
+  a.base = n; a.since = todayStr();
+  input.value='';
+  save(); renderAll();
+}
+
+/* ================= 页面状态 ================= */
+var state = {
+  tab:'home',
+  formType:'expense',
+  formCat:null,
+  formAcc:'jojo-bocom',
+  formDeposit:'',
+  editingId:null,
+  entryMonth:curYM(),
+  statsMonth:curYM(),
+  repayMonth:curYM()
+};
+
+/* ================= Tab 切换 ================= */
+$('#nav').addEventListener('click', function(ev){
+  var b = ev.target.closest('button[data-tab]');
+  if(!b) return;
+  gotoTab(b.dataset.tab);
+});
+function gotoTab(t){
+  state.tab = t;
+  renderAll();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ================= 记账表单 ================= */
+function setFormType(t){
+  state.formType = t;
+  var cats = db.categories[t];
+  if(cats.indexOf(state.formCat)===-1) state.formCat = cats[0] || null;
+  renderForm();
+}
+function renderForm(){
+  var isExp = state.formType==='expense';
+  $('#btn-exp').className = isExp ? 'on-exp' : '';
+  $('#btn-inc').className = isExp ? '' : 'on-inc';
+  var cats = db.categories[state.formType];
+  $('#f-cats').innerHTML = cats.map(function(c){
+    return '<button class="chip'+(c===state.formCat?' on':'')+'" onclick="pickCat(\''+esc(c)+'\')">'+esc(c)+'</button>';
+  }).join('');
+
+  // 支出：付款账户（按人分组）；收入：入账账户
+  $('#f-source-wrap').style.display = isExp ? '' : 'none';
+  $('#f-deposit-wrap').style.display = isExp ? 'none' : '';
+  if(isExp){
+    $('#f-sources').innerHTML = PEOPLE.map(function(p){
+      var accs = db.accounts.filter(function(a){ return a.owner===p.id; });
+      return '<div style="margin-bottom:4px"><span class="muted small" style="color:'+p.color+';font-weight:700">'+p.name+'</span>'+
+        '<div class="chips">'+accs.map(function(a){
+          return '<button class="chip'+(a.id===state.formAcc?' on':'')+'" onclick="pickAcc(\''+a.id+'\')">'+a.short+'</button>';
+        }).join('')+'</div></div>';
+    }).join('');
+    var a = acc(state.formAcc);
+    $('#f-source-hint').textContent = (a && a.kind==='credit')
+      ? '信用消费：出账日之前的会自动累积进「本期应还账单」，出账/还款日可在「还款」页设置'
+      : '';
+  }else{
+    var opts = '<option value="">不入账（只记一笔收入）</option>';
+    PEOPLE.forEach(function(p){
+      var accs = db.accounts.filter(function(a){ return a.owner===p.id && a.kind!=='credit'; });
+      opts += '<optgroup label="'+p.name+'">'+accs.map(function(a){
+        return '<option value="'+a.id+'">'+a.label+'</option>';
+      }).join('')+'</optgroup>';
+    });
+    $('#f-deposit').innerHTML = opts;
+    $('#f-deposit').value = state.formDeposit || '';
+  }
+
+  $('#f-save').textContent = state.editingId ? '保存修改' : '保存';
+  $('#f-cancel').style.display = state.editingId ? '' : 'none';
+  $('#f-editing').textContent = state.editingId ? '（正在编辑一条记录）' : '';
+}
+function pickCat(c){ state.formCat = c; renderForm(); }
+function pickAcc(id){ state.formAcc = id; renderForm(); }
+function saveEntry(){
+  var amt = parseFloat($('#f-amount').value);
+  if(!amt || amt<=0){ alert('金额要大于 0 哦'); return; }
+  if(!state.formCat){ alert('选一个分类吧（可以去设置里加新分类）'); return; }
+  var date = $('#f-date').value || todayStr();
+  var note = $('#f-note').value.trim();
+  var accId = state.formType==='expense' ? state.formAcc : ($('#f-deposit').value || null);
+  if(state.editingId){
+    var e = db.entries.find(function(x){ return x.id===state.editingId; });
+    if(e){ e.date=date; e.type=state.formType; e.category=state.formCat; e.amount=amt; e.note=note; e.accountId=accId; }
+    state.editingId = null;
+  }else{
+    db.entries.push({id:uid(), date:date, type:state.formType, category:state.formCat, amount:amt, note:note, accountId:accId});
+  }
+  save();
+  $('#f-amount').value=''; $('#f-note').value='';
+  renderAll();
+}
+function editEntry(id){
+  var e = db.entries.find(function(x){ return x.id===id; });
+  if(!e) return;
+  state.editingId = id;
+  state.formType = e.type;
+  state.formCat = e.category;
+  state.formAcc = e.accountId || 'jojo-bocom';
+  state.formDeposit = e.accountId || '';
+  $('#f-amount').value = e.amount;
+  $('#f-date').value = e.date;
+  $('#f-note').value = e.note || '';
+  gotoTab('home');
+}
+function cancelEdit(){
+  state.editingId = null;
+  $('#f-amount').value=''; $('#f-note').value='';
+  renderAll();
+}
+function delEntry(id){
+  if(!confirm('确定删除这条记录吗？')) return;
+  db.entries = db.entries.filter(function(e){ return e.id!==id; });
+  if(state.editingId===id) state.editingId=null;
+  save(); renderAll();
+}
+function sourceTagHtml(e){
+  if(!e.accountId) return '';
+  var a = acc(e.accountId);
+  if(!a) return '';
+  return personTag(a.owner)+' <span class="tag">'+a.short+'</span>';
+}
+function entryRow(e){
+  var sign = e.type==='income' ? '+' : '-';
+  var cls = e.type==='income' ? 'amt-inc' : 'amt-exp';
+  return '<tr class="entry-row" onclick="editEntry(\''+e.id+'\')">'+
+    '<td class="muted small" style="white-space:nowrap">'+e.date.slice(5)+'</td>'+
+    '<td>'+esc(e.category)+'</td>'+
+    '<td style="white-space:nowrap">'+sourceTagHtml(e)+'</td>'+
+    '<td class="muted small">'+esc(e.note||'')+'</td>'+
+    '<td style="text-align:right" class="'+cls+'">'+sign+'¥'+fmt(e.amount)+'</td>'+
+    '<td style="text-align:right;white-space:nowrap"><button class="btn danger mini" onclick="event.stopPropagation();delEntry(\''+e.id+'\')">删</button></td>'+
+    '</tr>';
+}
+
+/* ================= 钱包总览（首页） ================= */
+function renderWallet(){
+  var html = '';
+  var anySet = db.accounts.some(function(a){ return a.base!=null; });
+  var personTotals = {}, personDue = {}, household = 0, householdSet = false, totalDue = 0;
+  PEOPLE.forEach(function(p){
+    var tot = personAvailable(p.id);
+    personTotals[p.id] = tot;
+    if(tot!==null){ household += tot; householdSet = true; }
+    var due = db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; })
+      .reduce(function(s,a){ return s + creditBillInfo(a.id).billTotal; }, 0);
+    personDue[p.id] = due;
+    totalDue += due;
+  });
+  html += '<div class="grid3">';
+  PEOPLE.forEach(function(p){
+    html += '<div class="stat"><div class="t" style="color:'+p.color+';font-weight:700">'+p.name+' 可用</div>'+
+      '<div class="v">'+(personTotals[p.id]===null?'<span class="muted" style="font-size:14px">未设置</span>':'¥'+fmt(personTotals[p.id]))+'</div>'+
+      '<div class="muted small">本期应还 ¥'+fmt(personDue[p.id])+'</div></div>';
+  });
+  html += '<div class="stat"><div class="t">家庭总余额</div>'+
+    '<div class="v">¥'+fmt(household)+'</div>'+
+    '<div class="muted small">本期共应还 ¥'+fmt(totalDue)+'</div></div>';
+  html += '</div>';
+
+  if(!anySet){
+    html += '<div class="banner info" style="margin:10px 0 0">还没填账户余额，去「余额」页填一下吧，本鱼就能帮你们盯着钱够不够还款啦。</div>';
+  }else if(totalDue > 0){
+    var enough = household >= totalDue;
+    html += '<div class="banner '+(enough?'info':'warn')+'" style="margin:10px 0 0">'+
+      (enough ? '✅ 本期白条+花呗共应还 ¥'+fmt(totalDue)+'，余额够还，还完还剩 ¥'+fmt(household-totalDue)
+              : '⚠️ 本期白条+花呗共应还 ¥'+fmt(totalDue)+'，但总余额只有 ¥'+fmt(household)+'，还差 ¥'+fmt(totalDue-household)+'！')+'</div>';
+  }
+  html += '<div class="mt8"><button class="btn ghost mini" onclick="gotoTab(\'balance\')">去余额管理 →</button></div>';
+  $('#wallet-view').innerHTML = html;
+}
+
+/* ================= 余额管理页 ================= */
+function renderBalance(){
+  // 顶部汇总
+  var household = 0, anySet = false, totalDue = 0;
+  PEOPLE.forEach(function(p){
+    var tot = personAvailable(p.id);
+    if(tot!==null){ household += tot; anySet = true; }
+    totalDue += db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; })
+      .reduce(function(s,a){ return s + creditBillInfo(a.id).billTotal; }, 0);
+  });
+  $('#balance-summary').innerHTML = anySet
+    ? '<div class="banner info">💰 家庭总余额 ¥'+fmt(household)+' · 本期白条+花呗共应还 ¥'+fmt(totalDue)+(household>=totalDue?'，够还 ✅':'，还差 ¥'+fmt(totalDue-household)+' ⚠️')+'</div>'
+    : '<div class="banner info">在下方给每个账户填一次当前余额，之后支出/收入/转账都会自动记账。</div>';
+
+  // 每人账户卡片
+  var html = '';
+  PEOPLE.forEach(function(p){
+    var accs = db.accounts.filter(function(a){ return a.owner===p.id && a.kind!=='credit'; });
+    html += '<div class="card"><h3><span style="color:'+p.color+'">● '+p.name+' 的账户</span><span class="hint">白条/花呗在「还款」页管理</span></h3><table class="tbl"><tbody>';
+    accs.forEach(function(a){
+      var bal = accountBalance(a.id);
+      html += '<tr><td style="white-space:nowrap">'+a.label+(a.kind==='t0'?' <span class="tag">吃点利息</span>':'')+'</td>'+
+        '<td style="text-align:right;white-space:nowrap"><b'+(bal!==null&&bal<0?' style="color:var(--red)"':'')+'>'+(bal===null?'<span class="muted" style="font-weight:400">未设置</span>':'¥'+fmt(bal))+'</b>'+
+        (a.since?'<div class="muted small">自 '+a.since+' 起自动记账</div>':'')+'</td>'+
+        '<td style="text-align:right;white-space:nowrap"><input id="w-'+a.id+'" type="number" step="0.01" placeholder="更新为" style="width:100px"> '+
+        '<button class="btn mini" onclick="updateAccount(\''+a.id+'\')">更新</button></td></tr>';
+    });
+    html += '</tbody></table></div>';
+  });
+  $('#balance-cards').innerHTML = html;
+
+  // 转账下拉 & 列表
+  var opts = '';
+  PEOPLE.forEach(function(p){
+    opts += '<optgroup label="'+p.name+'">'+db.accounts.filter(function(a){ return a.owner===p.id; }).map(function(a){
+      return '<option value="'+a.id+'">'+a.short+'（'+a.label+'）</option>';
+    }).join('')+'</optgroup>';
+  });
+  $('#t-from').innerHTML = opts;
+  $('#t-to').innerHTML = opts;
+  renderTransferList();
+}
+function addTransfer(){
+  var from = $('#t-from').value, to = $('#t-to').value;
+  var amt = parseFloat($('#t-amount').value);
+  if(from===to){ alert('转出和转入是同一个账户啦'); return; }
+  if(!amt || amt<=0){ alert('金额要大于 0'); return; }
+  db.transfers.push({
+    id:uid(),
+    date: $('#t-date').value || todayStr(),
+    fromId: from, toId: to, amount: amt,
+    note: $('#t-note').value.trim()
+  });
+  $('#t-amount').value=''; $('#t-note').value='';
+  save(); renderAll();
+}
+function delTransfer(id){
+  if(!confirm('删除这条转账记录？两边账户余额都会变回去哦')) return;
+  db.transfers = db.transfers.filter(function(t){ return t.id!==id; });
+  save(); renderAll();
+}
+function renderTransferList(){
+  var list = db.transfers.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }).slice(0,15);
+  $('#transfer-list').innerHTML = list.length
+    ? '<table class="tbl"><tbody>'+list.map(function(t){
+        return '<tr><td class="muted small" style="white-space:nowrap">'+t.date+'</td>'+
+          '<td><span class="muted small">'+esc(accOwner(t.fromId))+'·'+esc(accShort(t.fromId))+'</span> → <span class="muted small">'+esc(accOwner(t.toId))+'·'+esc(accShort(t.toId))+'</span></td>'+
+          '<td class="muted small">'+esc(t.note||'')+'</td>'+
+          '<td style="text-align:right">¥'+fmt(t.amount)+'</td>'+
+          '<td style="text-align:right"><button class="btn danger mini" onclick="delTransfer(\''+t.id+'\')">删</button></td></tr>';
+      }).join('')+'</tbody></table>'
+    : '<span class="muted small">还没有转账记录。存钱去 T+0 理财、换汇，都在这记一笔～</span>';
+}
+
+/* ================= 首页 ================= */
+function renderHome(){
+  var ym = curYM(), s = monthStats(ym);
+  $('#home-stats').innerHTML =
+    '<div class="stat"><div class="t">'+ymLabel(ym)+' 收入</div><div class="v inc">¥'+fmt(s.inc)+'</div></div>'+
+    '<div class="stat"><div class="t">'+ymLabel(ym)+' 支出</div><div class="v exp">¥'+fmt(s.exp)+'</div></div>'+
+    '<div class="stat"><div class="t">本月结余</div><div class="v" style="color:'+(s.inc-s.exp>=0?'var(--accent)':'var(--red)')+'">¥'+fmt(s.inc-s.exp)+'</div></div>';
+
+  var alerts = '';
+  var overs = [];
+  db.categories.expense.forEach(function(c){
+    var b = db.budgets[c];
+    if(!b || b<=0) return;
+    var spent = 0;
+    db.entries.forEach(function(e){ if(e.type==='expense' && e.category===c && e.date.indexOf(ym)===0) spent+=e.amount; });
+    if(spent > b) overs.push({c:c, spent:spent, b:b});
+  });
+  overs.forEach(function(o){
+    alerts += '<div class="banner warn">⚠️ 「'+esc(o.c)+'」本月已花 ¥'+fmt(o.spent)+'，超过预算 ¥'+fmt(o.b)+' 啦！</div>';
+  });
+  if(db.sip.enabled && sipDueToday()){
+    alerts += '<div class="banner info">📈 今天的纳斯达克定投还没打卡，去下面点一下～</div>';
+  }
+  $('#home-alerts').innerHTML = alerts;
+
+  var sipHtml = '';
+  if(!db.sip.enabled){
+    sipHtml = '<span class="muted">还没开启定投提醒，去「计划」页设置。</span>';
+  }else if(sipDueToday()){
+    sipHtml = '<button class="btn big-checkin" onclick="sipCheckin()">✅ 今日定投 ¥'+fmt(sipDailyTotal())+'，打卡！</button>';
+  }else{
+    var mTotal = db.sipRecords.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
+    sipHtml = '<span class="muted">今天不用打卡（周末或已记录）。本月已定投 <b style="color:var(--ink)">¥'+fmt(mTotal)+'</b></span>';
+  }
+  if(db.sip.enabled){
+    var fTxt = (db.sip.funding||[]).map(function(f){
+      return personById(accOwner(f.accountId)).name+'·'+accShort(f.accountId)+' ¥'+fmt(f.amount);
+    }).join(' ＋ ');
+    if(fTxt){
+      sipHtml += '<div class="muted small mt8">每日扣款：'+fTxt+'</div>';
+    }else{
+      sipHtml += '<div class="banner warn mt8" style="margin-bottom:0">还没设置定投资金来源，打卡不会自动扣余额哦，去「计划」页设置～</div>';
+    }
+  }
+  if(db.sip.marketValue!=null || db.sip.cost!=null){
+    sipHtml += '<div class="mt8">'+sipPnlHtml()+'</div>';
+  }
+  $('#home-sip').innerHTML = sipHtml;
+
+  var pw = paydayStatus();
+  if(!db.salaryPlan.length){
+    $('#home-paydays').innerHTML = '<span class="muted">还没设置发薪日，去「计划」页添加你们各自的发薪日子。</span>';
+  }else{
+    $('#home-paydays').innerHTML = '<table class="tbl"><tbody>'+pw.map(function(x){
+      var tag = x.status==='done' ? '<span class="tag ok">已入账</span>'
+              : x.status==='late' ? '<span class="tag late">还没入账</span>'
+              : '<span class="tag">还有 '+x.days+' 天</span>';
+      var btn = (x.status!=='done') ? ' <button class="btn mini" onclick="confirmPayday(\''+x.p.id+'\')">记入账</button>' : '';
+      return '<tr><td>'+x.p.day+' 号</td><td>'+personTag(x.p.owner)+' '+esc(x.p.label||'工资')+(x.p.amount?' <span class="muted small">¥'+fmt(x.p.amount)+'</span>':'')+'</td><td>'+tag+btn+'</td></tr>';
+    }).join('')+'</tbody></table>';
+  }
+
+  var recent = db.entries.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }).slice(0,5);
+  $('#home-recent').innerHTML = recent.length
+    ? '<table class="tbl"><tbody>'+recent.map(function(e){ return entryRow(e); }).join('')+'</tbody></table>'
+    : '<span class="muted">还没有记录，在上面记第一笔吧！</span>';
+}
+
+/* ================= 发薪日 ================= */
+function paydayStatus(){
+  var ym = curYM(), todayD = new Date().getDate();
+  return db.salaryPlan.map(function(p){
+    var confirmed = !!db.salaryConfirmed[p.id+'-'+ym];
+    var status = confirmed ? 'done' : (p.day < todayD ? 'late' : 'upcoming');
+    return {p:p, status:status, days:p.day - todayD};
+  }).sort(function(a,b){ return a.p.day - b.p.day; });
+}
+function confirmPayday(pid){
+  var p = db.salaryPlan.find(function(x){ return x.id===pid; });
+  if(!p) return;
+  var amt = p.amount;
+  if(!amt){
+    var v = prompt('这次「'+(p.label||'工资')+'」到账金额是多少？', '');
+    if(v===null) return;
+    amt = parseFloat(v)||0;
+  }
+  db.entries.push({id:uid(), date:todayStr(), type:'income', category:'工资', amount:amt, note:p.label||'工资入账', accountId:p.accountId||null});
+  db.salaryConfirmed[p.id+'-'+curYM()] = true;
+  save(); renderAll();
+}
+function renderPlanDepositOptions(){
+  var owner = $('#p-owner').value;
+  var accs = db.accounts.filter(function(a){ return a.owner===owner && a.kind!=='credit'; });
+  $('#p-account').innerHTML = '<option value="">不入账</option>'+accs.map(function(a){
+    return '<option value="'+a.id+'">'+a.label+'</option>';
+  }).join('');
+}
+function addSalaryPlan(){
+  var day = parseInt($('#p-day').value,10);
+  if(!day || day<1 || day>31){ alert('几号？填 1~31 的数字'); return; }
+  var owner = $('#p-owner').value;
+  var label = $('#p-label').value.trim() || '工资';
+  var amt = parseFloat($('#p-amount').value) || 0;
+  var accId = $('#p-account').value || null;
+  db.salaryPlan.push({id:uid(), owner:owner, day:day, label:label, amount:amt, accountId:accId});
+  $('#p-day').value=''; $('#p-label').value=''; $('#p-amount').value='';
+  save(); renderAll();
+}
+function delSalaryPlan(id){
+  if(!confirm('删除这个发薪日计划？')) return;
+  db.salaryPlan = db.salaryPlan.filter(function(p){ return p.id!==id; });
+  save(); renderAll();
+}
+
+/* ================= 定投 ================= */
+function sipDueToday(){
+  if(!db.sip.enabled) return false;
+  var d = new Date(), dow = d.getDay();
+  if(db.sip.mode==='workday' && (dow===0 || dow===6)) return false;
+  return !db.sipRecords.some(function(r){ return r.date===todayStr(); });
+}
+function sipDailyTotal(){
+  if(db.sip.funding && db.sip.funding.length){
+    return db.sip.funding.reduce(function(s,f){ return s+(f.amount||0); },0);
+  }
+  return db.sip.amount||0;
+}
+function sipCheckin(){
+  var total = sipDailyTotal();
+  var parts = (db.sip.funding||[]).map(function(f){ return {accountId:f.accountId, amount:f.amount}; });
+  db.sipRecords.push({id:uid(), date:todayStr(), amount:total, total:total, parts:parts});
+  save(); renderAll();
+}
+function toggleSip(){
+  db.sip.enabled = $('#sip-enabled').checked;
+  save(); renderAll();
+}
+function saveSipSettings(){
+  db.sip.amount = parseFloat($('#sip-amount').value)||0;
+  db.sip.mode = $('#sip-mode').value;
+  var mv = $('#sip-market').value;
+  db.sip.marketValue = (mv==='') ? null : (parseFloat(mv)||0);
+  var cs = $('#sip-cost').value;
+  db.sip.cost = (cs==='') ? null : (parseFloat(cs)||0);
+  save(); renderAll();
+}
+function sipPnlHtml(){
+  var mv = db.sip.marketValue, cs = db.sip.cost;
+  if(mv==null && cs==null){
+    return '<span class="muted small">填上「现有基金市值」和「累计投入本金」，就能看到浮盈浮亏啦（本金记得把建仓前的投入也算进去）。</span>';
+  }
+  var html = '';
+  if(mv!=null) html += '基金市值 <b>¥'+fmt(mv)+'</b>　';
+  if(cs!=null) html += '累计本金 <b>¥'+fmt(cs)+'</b>　';
+  if(mv!=null && cs!=null){
+    var pnl = mv - cs;
+    var txt = pnl>=0 ? '浮盈 +¥'+fmt(pnl) : '浮亏 -¥'+fmt(-pnl);
+    html += '<span class="tag '+(pnl>=0?'ok':'late')+'">'+txt+'</span>';
+  }
+  return '<span class="small">'+html+'</span>';
+}
+function addSipManual(){
+  var d = $('#sip-manual-date').value || todayStr();
+  var a = parseFloat($('#sip-manual-amount').value);
+  if(!a || a<=0){ alert('金额要大于 0'); return; }
+  db.sipRecords.push({id:uid(), date:d, amount:a});
+  $('#sip-manual-amount').value='';
+  save(); renderAll();
+}
+function delSipRecord(id){
+  db.sipRecords = db.sipRecords.filter(function(r){ return r.id!==id; });
+  save(); renderAll();
+}
+function addSipFunding(){
+  var a = $('#sip-f-new-acc').value;
+  var amt = parseFloat($('#sip-f-new-amt').value);
+  if(!a){ alert('选一个账户'); return; }
+  if(!amt || amt<=0){ alert('金额要大于 0'); return; }
+  db.sip.funding.push({accountId:a, amount:amt});
+  $('#sip-f-new-amt').value='';
+  save(); renderAll();
+}
+function updateSipFunding(i, field, v){
+  var f = db.sip.funding[i];
+  if(!f) return;
+  if(field==='amount'){
+    var n = parseFloat(v);
+    if(isNaN(n) || n<=0){ alert('金额要大于 0'); renderAll(); return; }
+    f.amount = n;
+  }else{
+    f[field] = v;
+  }
+  save(); renderAll();
+}
+function delSipFunding(i){
+  db.sip.funding.splice(i,1);
+  save(); renderAll();
+}
+function renderSipFunding(){
+  var opts = '';
+  PEOPLE.forEach(function(p){
+    opts += '<optgroup label="'+p.name+'">'+db.accounts.filter(function(a){ return a.owner===p.id; }).map(function(a){
+      return '<option value="'+a.id+'">'+a.short+'（'+a.label+'）</option>';
+    }).join('')+'</optgroup>';
+  });
+  $('#sip-f-new-acc').innerHTML = opts;
+  var rowsHtml = (db.sip.funding||[]).map(function(f, i){
+    return '<div class="row" style="margin-bottom:6px">'+
+      '<select style="min-width:180px" onchange="updateSipFunding('+i+',\'accountId\',this.value)">'+opts+'</select>'+
+      '<input type="number" min="0" step="0.01" value="'+(f.amount||'')+'" style="width:110px" onchange="updateSipFunding('+i+',\'amount\',this.value)"> 元/天'+
+      '<button class="btn danger mini" onclick="delSipFunding('+i+')">删</button></div>';
+  }).join('');
+  $('#sip-funding-rows').innerHTML = rowsHtml || '<span class="muted small">还没有资金来源，在下面添加。</span>';
+  (db.sip.funding||[]).forEach(function(f, i){
+    var row = $('#sip-funding-rows').children[i];
+    if(row && row.querySelector){
+      var sel = row.querySelector('select');
+      if(sel) sel.value = f.accountId;
+    }
+  });
+  var total = sipDailyTotal();
+  $('#sip-f-total').textContent = (db.sip.funding||[]).length ? '每日定投合计：¥'+fmt(total) : '';
+}
+function renderPlan(){
+  var ym = curYM();
+  if(!db.salaryPlan.length){
+    $('#plan-list').innerHTML = '<span class="muted">还没有发薪日计划。添加你们各自每月发工资的日子（比如 jojo 10 号、misaki 15 号）。</span>';
+  }else{
+    $('#plan-list').innerHTML = '<table class="tbl"><thead><tr><th>归属</th><th>几号</th><th>名称</th><th>金额</th><th>入账到</th><th>本月</th><th></th></tr></thead><tbody>'+
+      db.salaryPlan.slice().sort(function(a,b){ return a.day - b.day; }).map(function(p){
+        var confirmed = !!db.salaryConfirmed[p.id+'-'+ym];
+        var st = confirmed ? '<span class="tag ok">已入账</span>' : '<span class="tag late">待入账</span>';
+        return '<tr><td>'+personTag(p.owner)+'</td><td>'+p.day+'</td><td>'+esc(p.label)+'</td>'+
+          '<td>'+(p.amount?'¥'+fmt(p.amount):'<span class="muted">未定</span>')+'</td>'+
+          '<td class="muted small">'+(p.accountId?esc(accLabel(p.accountId)):'不入账')+'</td>'+
+          '<td>'+st+'</td>'+
+          '<td style="text-align:right"><button class="btn danger mini" onclick="delSalaryPlan(\''+p.id+'\')">删</button></td></tr>';
+      }).join('')+'</tbody></table>';
+  }
+  $('#sip-enabled').checked = db.sip.enabled;
+  $('#sip-amount').value = db.sip.amount || '';
+  $('#sip-market').value = db.sip.marketValue!=null ? db.sip.marketValue : '';
+  $('#sip-cost').value = db.sip.cost!=null ? db.sip.cost : '';
+  $('#sip-mode').value = db.sip.mode;
+  renderSipFunding();
+  $('#sip-pnl').innerHTML = sipPnlHtml();
+  var total = db.sipRecords.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
+  $('#sip-total').textContent = '本月定投合计：¥'+fmt(total);
+  var recs = db.sipRecords.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }).slice(0,30);
+  $('#sip-list').innerHTML = recs.length
+    ? '<table class="tbl"><tbody>'+recs.map(function(r){
+        var partsTxt = (r.parts && r.parts.length) ? '<div class="muted small">'+r.parts.map(function(p){
+          return personById(accOwner(p.accountId)).name+'·'+accShort(p.accountId)+' ¥'+fmt(p.amount);
+        }).join(' + ')+'</div>' : '';
+        return '<tr><td class="muted small">'+r.date+'</td><td>定投'+partsTxt+'</td><td style="text-align:right">¥'+fmt(r.amount)+'</td>'+
+          '<td style="text-align:right"><button class="btn danger mini" onclick="delSipRecord(\''+r.id+'\')">删</button></td></tr>';
+      }).join('')+'</tbody></table>'
+    : '<span class="muted">还没有定投记录。</span>';
+  renderPlanDepositOptions();
+}
+
+/* ================= 明细页 ================= */
+function renderEntries(){
+  var ym = state.entryMonth;
+  $('#entry-ym').textContent = ymLabel(ym);
+  var s = monthStats(ym);
+  var repTotal = db.repayments.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
+  var sipTotal = db.sipRecords.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
+  $('#entry-summary').textContent = '收入 ¥'+fmt(s.inc)+' · 支出 ¥'+fmt(s.exp)+' · 还款 ¥'+fmt(repTotal)+' · 定投 ¥'+fmt(sipTotal);
+
+  var list = db.entries.filter(function(e){ return e.date.indexOf(ym)===0; })
+    .sort(function(a,b){ return b.date.localeCompare(a.date) || (b.id>a.id?1:-1); });
+  if(!list.length){
+    $('#entry-list').innerHTML = '<span class="muted">这个月还没有记录。</span>';
+    return;
+  }
+  var html = '', lastDate = '';
+  list.forEach(function(e){
+    if(e.date!==lastDate){
+      html += '<div class="day-group">'+e.date+'</div>';
+      lastDate = e.date;
+    }
+    html += '<table class="tbl" style="margin-bottom:0"><tbody>'+entryRow(e)+'</tbody></table>';
+  });
+  $('#entry-list').innerHTML = html;
+}
+
+/* ================= 统计页 ================= */
+function renderStats(){
+  var ym = state.statsMonth;
+  $('#stats-ym').textContent = ymLabel(ym);
+  var byCat = {};
+  db.entries.forEach(function(e){
+    if(e.type==='expense' && e.date.indexOf(ym)===0) byCat[e.category] = (byCat[e.category]||0)+e.amount;
+  });
+  var items = Object.keys(byCat).map(function(k){ return {label:k, value:byCat[k]}; })
+    .sort(function(a,b){ return b.value-a.value; });
+  var total = items.reduce(function(a,i){ return a+i.value; },0);
+
+  if(!total){
+    $('#stats-donut').innerHTML = '<p class="muted">本月还没有支出记录</p>';
+    $('#stats-legend').innerHTML = '';
+  }else{
+    $('#stats-donut').innerHTML = donutSVG(items, total);
+    $('#stats-legend').innerHTML = items.map(function(it, i){
+      var pct = Math.round(it.value/total*100);
+      return '<div><span class="dot" style="background:'+PALETTE[i%PALETTE.length]+'"></span>'+esc(it.label)+
+        '　¥'+fmt(it.value)+'　<span class="muted">'+pct+'%</span></div>';
+    }).join('');
+  }
+
+  var months = lastMonths(6), max = 0;
+  var stats = months.map(function(m){ var s=monthStats(m); max=Math.max(max,s.inc,s.exp); return {m:m, inc:s.inc, exp:s.exp}; });
+  $('#stats-bars').innerHTML = stats.map(function(s){
+    var ih = max ? Math.max(s.inc>0?4:0, Math.round(s.inc/max*118)) : 0;
+    var eh = max ? Math.max(s.exp>0?4:0, Math.round(s.exp/max*118)) : 0;
+    return '<div class="bar-col"><div class="bars">'+
+      '<div class="bar inc" style="height:'+ih+'px" title="收入 ¥'+fmt(s.inc)+'"></div>'+
+      '<div class="bar exp" style="height:'+eh+'px" title="支出 ¥'+fmt(s.exp)+'"></div>'+
+      '</div><div class="bar-label">'+parseInt(s.m.split('-')[1],10)+'月</div></div>';
+  }).join('');
+}
+function donutSVG(items, total){
+  var r=70, cx=95, cy=95, ang=-Math.PI/2, paths='';
+  items.forEach(function(it, i){
+    var frac = it.value/total;
+    var color = PALETTE[i%PALETTE.length];
+    if(frac > 0.9999){
+      paths += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="30"/>';
+      return;
+    }
+    var a2 = ang + frac*2*Math.PI;
+    var x1=cx+r*Math.cos(ang), y1=cy+r*Math.sin(ang);
+    var x2=cx+r*Math.cos(a2), y2=cy+r*Math.sin(a2);
+    var large = frac>0.5 ? 1 : 0;
+    paths += '<path d="M '+x1.toFixed(2)+' '+y1.toFixed(2)+' A '+r+' '+r+' 0 '+large+' 1 '+x2.toFixed(2)+' '+y2.toFixed(2)+'" fill="none" stroke="'+color+'" stroke-width="30"/>';
+    ang = a2;
+  });
+  return '<svg width="190" height="190" viewBox="0 0 190 190">'+paths+
+    '<text x="95" y="90" text-anchor="middle" font-size="13" fill="#8a94a6">本月支出</text>'+
+    '<text x="95" y="112" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2937">¥'+fmt(total)+'</text></svg>';
+}
+
+/* ================= 预算页 ================= */
+function renderBudget(){
+  var ym = curYM();
+  var spentByCat = {};
+  db.entries.forEach(function(e){
+    if(e.type==='expense' && e.date.indexOf(ym)===0) spentByCat[e.category]=(spentByCat[e.category]||0)+e.amount;
+  });
+  $('#budget-list').innerHTML = '<table class="tbl"><thead><tr><th>分类</th><th>月预算</th><th>本月已花</th><th style="width:34%">进度</th></tr></thead><tbody>'+
+    db.categories.expense.map(function(c){
+      var b = db.budgets[c] || '';
+      var spent = spentByCat[c] || 0;
+      var pct = (b>0) ? Math.min(100, Math.round(spent/b*100)) : 0;
+      var over = b>0 && spent>b;
+      return '<tr><td>'+esc(c)+'</td>'+
+        '<td><input type="number" min="0" step="10" value="'+(b||'')+'" placeholder="不限" style="width:100px" onchange="setBudget(\''+esc(c)+'\', this.value)"></td>'+
+        '<td>¥'+fmt(spent)+'</td>'+
+        '<td>'+(b>0 ? '<div class="progress"><div class="fill'+(over?' over':'')+'" style="width:'+pct+'%"></div></div><span class="small '+(over?'amt-exp':'muted')+'">'+(over?'超支！':'已用 '+pct+'%')+'</span>' : '<span class="muted small">未设预算</span>')+'</td></tr>';
+    }).join('')+'</tbody></table>';
+}
+function setBudget(cat, v){
+  var n = parseFloat(v);
+  if(!n || n<=0) delete db.budgets[cat];
+  else db.budgets[cat] = n;
+  save(); renderAll();
+}
+
+/* ================= 欠款账单（分期） ================= */
+function debtInfo(item){
+  var start = String(item.startMonth || curYM());
+  var p = curYM().split('-'), s = start.split('-');
+  var elapsed = (parseInt(p[0],10)-parseInt(s[0],10))*12 + (parseInt(p[1],10)-parseInt(s[1],10));
+  if(elapsed < 0) elapsed = 0;
+  var paid = Math.min(item.periods, elapsed);
+  var remaining = Math.max(0, item.periods - elapsed);
+  return {paid:paid, remaining:remaining, outstanding:remaining*item.monthly};
+}
+function debtTotalFor(accId){
+  return (db.debts||[]).filter(function(d){ return d.accountId===accId; })
+    .reduce(function(s,d){ return s + debtInfo(d).outstanding; }, 0);
+}
+function addDebt(){
+  var person = $('#d-debt-person').value;
+  var platform = $('#d-debt-platform').value;
+  var label = $('#d-debt-label').value.trim();
+  var monthly = parseFloat($('#d-debt-monthly').value);
+  var periods = parseInt($('#d-debt-periods').value,10);
+  var start = $('#d-debt-start').value || curYM();
+  if(!label){ alert('给这笔欠款起个名字，比如「iPhone 12 分期」'); return; }
+  if(!monthly || monthly<=0){ alert('每月还款金额要大于 0'); return; }
+  if(!periods || periods<1){ alert('一共几期？填个正整数'); return; }
+  db.debts.push({id:uid(), accountId:person+'-'+platform, label:label, monthly:monthly, periods:periods, startMonth:start});
+  $('#d-debt-label').value=''; $('#d-debt-monthly').value=''; $('#d-debt-periods').value='';
+  save(); renderAll();
+}
+function delDebt(id){
+  if(!confirm('删除这笔欠款账单？')) return;
+  db.debts = db.debts.filter(function(d){ return d.id!==id; });
+  save(); renderAll();
+}
+function renderDebts(){
+  var list = db.debts||[];
+  if(!list.length){
+    $('#debt-list').innerHTML = '<span class="muted">还没有欠款账单。之前分期买的东西记在这里（每月还多少、共几期、几月开始），它会自动算进上面「本期应还账单」里的欠款合计。</span>';
+    return;
+  }
+  $('#debt-list').innerHTML = '<table class="tbl"><tbody>'+list.map(function(d){
+    var info = debtInfo(d);
+    var a = acc(d.accountId);
+    var pct = d.periods ? Math.round(info.paid/d.periods*100) : 0;
+    return '<tr><td>'+esc(d.label)+
+      '<div class="mt8">'+(a? personTag(a.owner)+' <span class="tag">'+a.short+'</span>' : '')+'</div></td>'+
+      '<td style="white-space:nowrap">¥'+fmt(d.monthly)+' × 共'+d.periods+'期<div class="muted small">自 '+(d.startMonth||'?')+' 起</div></td>'+
+      '<td style="white-space:nowrap">剩 '+info.remaining+' 期'+
+      '<div class="progress" style="width:90px"><div class="fill" style="width:'+pct+'%"></div></div>'+
+      '<div class="muted small">已还 '+info.paid+'/'+d.periods+' 期</div></td>'+
+      '<td style="text-align:right;white-space:nowrap"><b class="amt-exp">¥'+fmt(info.outstanding)+'</b>'+
+      '<div class="mt8"><button class="btn danger mini" onclick="delDebt(\''+d.id+'\')">删</button></div></td></tr>';
+  }).join('')+'</tbody></table>';
+}
+
+/* ================= 信用账单（白条/花呗，分人） ================= */
+function creditBillInfo(accId){
+  var a = acc(accId);
+  var cfg = db.creditCfg[accId] || {billingDay:1, dueDay:10};
+  var D = cfg.billingDay;
+  var ym = curYM(), p = ym.split('-');
+  var prevD = new Date(parseInt(p[0],10), parseInt(p[1],10)-2, 1);
+  var prevYM = prevD.getFullYear()+'-'+pad(prevD.getMonth()+1);
+  var inBill = [], accum = [];
+  db.entries.forEach(function(e){
+    if(e.type!=='expense' || e.accountId!==accId) return;
+    var day = parseInt(e.date.slice(8,10),10);
+    if(e.date.indexOf(ym)===0){
+      if(day < D) inBill.push(e); else accum.push(e);
+    }else if(e.date.indexOf(prevYM)===0 && day >= D){
+      inBill.push(e);
+    }
+  });
+  inBill.sort(function(x,y){ return x.date.localeCompare(y.date); });
+  var billTotal = inBill.reduce(function(s,e){ return s+e.amount; },0);
+  var accumTotal = accum.reduce(function(s,e){ return s+e.amount; },0);
+  var platform = accId.split('-')[1];
+  var repaid = db.repayments.some(function(r){
+    return r.person===a.owner && r.platform===platform && r.date.indexOf(ym)===0;
+  });
+  return {acc:a, cfg:cfg, inBill:inBill, billTotal:billTotal, accumTotal:accumTotal, repaid:repaid};
+}
+function renderCredit(){
+  var rows = '';
+  ['jojo','misaki'].forEach(function(pid){
+    ['baitiao','huabei'].forEach(function(plat){
+      var id = pid+'-'+plat;
+      var cfg = db.creditCfg[id] || {billingDay:1, dueDay:10};
+      rows += '<tr><td>'+personTag(pid)+' '+PLATFORM_LABEL[plat]+'</td>'+
+        '<td><input type="number" min="1" max="31" id="credit-'+id+'-billing" value="'+cfg.billingDay+'" style="width:80px"> 号</td>'+
+        '<td><input type="number" min="1" max="31" id="credit-'+id+'-due" value="'+cfg.dueDay+'" style="width:80px"> 号</td></tr>';
+    });
+  });
+  $('#credit-cfg-rows').innerHTML = rows;
+
+  var todayD = new Date().getDate();
+  var html = '', grandTotal = 0, grandDebt = 0;
+  PEOPLE.forEach(function(p){
+    var credits = db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; });
+    var sub = credits.reduce(function(s,a){ return s + creditBillInfo(a.id).billTotal; },0);
+    grandTotal += sub;
+    html += '<div class="person-block"><div class="flex-between"><b style="color:'+p.color+'">'+p.name+'</b><span>小计 <b class="amt-exp">¥'+fmt(sub)+'</b></span></div>';
+    credits.forEach(function(a){
+      var info = creditBillInfo(a.id);
+      var debt = debtTotalFor(a.id);
+      grandDebt += debt;
+      var statusTag = info.repaid ? '<span class="tag ok">本月已还</span>'
+        : (todayD > info.cfg.dueDay ? '<span class="tag late">已过还款日，记得还！</span>' : '<span class="tag late">待还款</span>');
+      html += '<div style="margin:8px 0 2px"><div class="flex-between"><span>'+a.label+'</span>'+
+        '<span>本期应还 <b class="amt-exp">¥'+fmt(info.billTotal)+'</b> '+statusTag+'</span></div>'+
+        '<div class="muted small">'+info.cfg.billingDay+' 号出账 · '+info.cfg.dueDay+' 号还款 · 下期已累积 ¥'+fmt(info.accumTotal)+'</div>'+
+        '<div class="muted small">欠款合计 <b>¥'+fmt(info.billTotal+info.accumTotal+debt)+'</b>（消费 ¥'+fmt(info.billTotal+info.accumTotal)+(debt?' ＋ 分期 ¥'+fmt(debt):'')+'）</div>';
+      if(info.inBill.length){
+        html += '<details class="acc-details"><summary>查看 '+info.inBill.length+' 笔构成</summary><table class="tbl"><tbody>'+
+          info.inBill.map(function(e){
+            return '<tr><td class="muted small" style="white-space:nowrap">'+e.date+'</td><td>'+esc(e.category)+'</td>'+
+              '<td class="muted small">'+esc(e.note||'')+'</td><td style="text-align:right">¥'+fmt(e.amount)+'</td></tr>';
+          }).join('')+'</tbody></table></details>';
+      }else{
+        html += '<p class="muted small">本期没有消费</p>';
+      }
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+  html += '<div class="flex-between" style="margin-top:10px"><b>家庭合计</b><span>本期应还 <b class="amt-exp" style="font-size:16px">¥'+fmt(grandTotal)+'</b>'+(grandDebt?' · 分期总欠款 <b class="amt-exp">¥'+fmt(grandDebt)+'</b>':'')+'</span></div>';
+  $('#credit-bills').innerHTML = html;
+}
+function saveCreditCfg(){
+  var ok = true;
+  ['jojo','misaki'].forEach(function(pid){
+    ['baitiao','huabei'].forEach(function(plat){
+      var id = pid+'-'+plat;
+      var b = parseInt($('#credit-'+id+'-billing').value,10);
+      var d = parseInt($('#credit-'+id+'-due').value,10);
+      if(!b || b<1 || b>31 || !d || d<1 || d>31) ok = false;
+      else { db.creditCfg[id].billingDay = b; db.creditCfg[id].dueDay = d; }
+    });
+  });
+  if(!ok){ alert('出账日和还款日都要填 1~31 之间的数字'); }
+  save(); renderAll();
+}
+
+/* ================= 还款页 ================= */
+function onRepayPersonChange(){
+  var def = $('#r-person').value + '-bocom';
+  if(acc(def)) $('#r-account').value = def;
+}
+function addRepayment(){
+  var amt = parseFloat($('#r-amount').value);
+  if(!amt || amt<=0){ alert('金额要大于 0'); return; }
+  db.repayments.push({
+    id:uid(),
+    date: $('#r-date').value || todayStr(),
+    person: $('#r-person').value,
+    platform: $('#r-platform').value,
+    accountId: $('#r-account').value || null,
+    amount: amt,
+    note: $('#r-note').value.trim()
+  });
+  $('#r-amount').value=''; $('#r-note').value='';
+  save(); renderAll();
+}
+function delRepayment(id){
+  if(!confirm('删除这条还款记录？')) return;
+  db.repayments = db.repayments.filter(function(r){ return r.id!==id; });
+  save(); renderAll();
+}
+function renderRepay(){
+  var ym = state.repayMonth;
+  $('#repay-ym').textContent = ymLabel(ym);
+  var list = db.repayments.filter(function(r){ return r.date.indexOf(ym)===0; })
+    .sort(function(a,b){ return b.date.localeCompare(a.date); });
+  var total = list.reduce(function(a,r){ return a+r.amount; },0);
+  var byPerson = {};
+  list.forEach(function(r){ byPerson[r.person]=(byPerson[r.person]||0)+r.amount; });
+  var sumTxt = PEOPLE.map(function(p){ return p.name+' ¥'+fmt(byPerson[p.id]||0); }).join(' · ');
+  $('#repay-summary').textContent = '合计 ¥'+fmt(total)+'（'+sumTxt+'）';
+  $('#repay-list').innerHTML = list.length
+    ? '<table class="tbl"><thead><tr><th>日期</th><th>谁</th><th>还的</th><th>备注</th><th style="text-align:right">金额</th><th></th></tr></thead><tbody>'+
+      list.map(function(r){
+        var accTag = r.accountId ? ' <span class="tag">'+esc(accOwner(r.accountId))+'·'+esc(accShort(r.accountId))+'</span>' : '';
+        return '<tr><td>'+r.date+'</td><td>'+personTag(r.person)+'</td><td><span class="tag">'+(PLATFORM_LABEL[r.platform]||r.platform)+'</span>'+accTag+'</td>'+
+          '<td class="muted small">'+esc(r.note||'')+'</td>'+
+          '<td style="text-align:right" class="amt-exp">¥'+fmt(r.amount)+'</td>'+
+          '<td style="text-align:right"><button class="btn danger mini" onclick="delRepayment(\''+r.id+'\')">删</button></td></tr>';
+      }).join('')+'</tbody></table>'
+    : '<span class="muted">这个月还没有还款记录。</span>';
+}
+
+/* ================= 设置页 ================= */
+function renderSettings(){
+  ['expense','income'].forEach(function(t){
+    $('#cats-'+t).innerHTML = db.categories[t].map(function(c){
+      return '<button class="chip" title="点击删除" onclick="delCategory(\''+t+'\',\''+esc(c)+'\')">'+esc(c)+' ×</button>';
+    }).join('') || '<span class="muted small">没有分类了</span>';
+  });
+}
+function addCategory(t){
+  var input = $('#new-cat-'+t);
+  var v = input.value.trim();
+  if(!v){ return; }
+  if(db.categories[t].indexOf(v)!==-1){ alert('已经有这个分类啦'); return; }
+  db.categories[t].push(v);
+  input.value='';
+  save(); renderAll();
+}
+function delCategory(t, c){
+  if(!confirm('删除分类「'+c+'」？已有记录不受影响，但以后记账不能选它了。')) return;
+  db.categories[t] = db.categories[t].filter(function(x){ return x!==c; });
+  save(); renderAll();
+}
+
+/* ================= 导入导出 ================= */
+function exportCSV(){
+  var rows = [['日期','类型','归属','分类','账户','金额','备注']];
+  db.entries.slice().sort(function(a,b){ return a.date.localeCompare(b.date); }).forEach(function(e){
+    var owner = e.accountId ? personById(accOwner(e.accountId)).name : '';
+    rows.push([e.date, e.type==='income'?'收入':'支出', owner, e.category, e.accountId?accShort(e.accountId):'', e.amount.toFixed(2), e.note||'']);
+  });
+  var csv = '\uFEFF' + rows.map(function(r){
+    return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(',');
+  }).join('\r\n');
+  download('记账明细_'+todayStr()+'.csv', csv, 'text/csv;charset=utf-8');
+}
+function exportJSON(){
+  download('记账本备份_'+todayStr()+'.json', JSON.stringify(db, null, 2), 'application/json');
+}
+function importJSON(ev){
+  var file = ev.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var d = JSON.parse(reader.result);
+      if(!d || typeof d !== 'object' || !Array.isArray(d.entries)) throw new Error('格式不对');
+      if(!confirm('导入会覆盖当前全部数据，确定吗？')) return;
+      db = normalizeData(d);
+      save(); renderAll();
+      alert('导入成功！');
+    }catch(e){
+      alert('导入失败：这不是有效的记账本备份文件');
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+}
+function clearAll(){
+  if(!confirm('⚠️ 这会删除所有记账数据，且无法恢复！\n建议先点「导出完整备份」。确定清空吗？')) return;
+  if(!confirm('最后确认：真的全部清空吗？')) return;
+  db = defaultData();
+  save(); renderAll();
+}
+
+/* ================= 本地文件自动保存 ================= */
+var fileHandle = null;
+var filePerm = 'none';        // none | prompt | granted
+var lastFileSaveAt = null;
+var fileSaveTimer = null;
+var fileSupported = !!window.showSaveFilePicker;
+var idb = null;
+
+function openIDB(){
+  return new Promise(function(res, rej){
+    try{
+      var rq = indexedDB.open('feiyu_jzb_files', 1);
+      rq.onupgradeneeded = function(){ rq.result.createObjectStore('handles'); };
+      rq.onsuccess = function(){ idb = rq.result; res(); };
+      rq.onerror = function(){ rej(rq.error); };
+    }catch(e){ rej(e); }
+  });
+}
+function idbPutHandle(h){
+  return new Promise(function(res, rej){
+    var tx = idb.transaction('handles','readwrite');
+    tx.objectStore('handles').put(h, 'file');
+    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); };
+  });
+}
+function idbGetHandle(){
+  return new Promise(function(res, rej){
+    var rq = idb.transaction('handles').objectStore('handles').get('file');
+    rq.onsuccess = function(){ res(rq.result || null); };
+    rq.onerror = function(){ rej(rq.error); };
+  });
+}
+function idbDelHandle(){
+  return new Promise(function(res, rej){
+    var tx = idb.transaction('handles','readwrite');
+    tx.objectStore('handles').delete('file');
+    tx.oncomplete = res; tx.onerror = function(){ rej(tx.error); };
+  });
+}
+function scheduleFileSave(){
+  if(!fileHandle || filePerm!=='granted') return;
+  clearTimeout(fileSaveTimer);
+  fileSaveTimer = setTimeout(writeFileNow, 400);
+}
+function writeFileNow(){
+  if(!fileHandle || filePerm!=='granted') return;
+  var json = JSON.stringify(db);
+  fileHandle.createWritable().then(function(w){
+    return w.write(json).then(function(){ return w.close(); });
+  }).then(function(){
+    lastFileSaveAt = new Date();
+    renderFileStatus();
+  }).catch(function(){
+    filePerm = 'prompt';
+    renderFileStatus();
+  });
+}
+function readDataFile(){
+  if(!fileHandle) return Promise.resolve(null);
+  return fileHandle.getFile().then(function(f){ return f.text(); }).then(function(t){
+    var d = JSON.parse(t);
+    return (d && typeof d==='object') ? d : null;
+  }).catch(function(){ return null; });
+}
+function bindDataFile(){
+  if(!fileSupported){
+    alert('当前浏览器不支持「绑定数据文件」，请用 Edge 或 Chrome 打开本页面。\n数据仍会存在浏览器里，请定期用设置页的按钮导出备份。');
+    return;
+  }
+  window.showSaveFilePicker({suggestedName:'大肥鱼记账数据.json'}).then(function(h){
+    fileHandle = h;
+    filePerm = 'granted';
+    if(idb) idbPutHandle(h).catch(function(){});
+    writeFileNow();
+    renderFileStatus();
+  }).catch(function(){ /* 用户取消选择 */ });
+}
+function resumeAutoSave(){
+  if(!fileHandle) return;
+  fileHandle.requestPermission({mode:'readwrite'}).then(function(state){
+    filePerm = state;
+    if(state==='granted') onFileGranted();
+    else renderFileStatus();
+  }).catch(function(){ renderFileStatus(); });
+}
+function restoreFromFile(){
+  readDataFile().then(function(d){
+    if(!d){ alert('文件读不出来，或者是空的'); return; }
+    if(!confirm('用数据文件里的内容覆盖当前账本？当前数据会被替换。')) return;
+    db = normalizeData(d);
+    save(); renderAll();
+    alert('恢复成功！');
+  });
+}
+function unbindFile(){
+  if(!confirm('解除文件绑定？\n数据仍保留在浏览器里，那个文件也不会被删除。')) return;
+  fileHandle = null;
+  filePerm = 'none';
+  if(idb) idbDelHandle().catch(function(){});
+  renderFileStatus();
+}
+function onFileGranted(){
+  filePerm = 'granted';
+  readDataFile().then(function(d){
+    // 浏览器缓存被清空但文件还在 → 自动从文件恢复
+    if(d && !localStorage.getItem(LS_KEY)){
+      db = normalizeData(d);
+      save();
+      renderAll();
+    }
+    renderFileStatus();
+  });
+}
+function initFileBinding(){
+  renderFileStatus();
+  if(!fileSupported || !window.indexedDB) return;
+  openIDB().then(function(){ return idbGetHandle(); }).then(function(h){
+    if(!h){ fileHandle = null; renderFileStatus(); return; }
+    fileHandle = h;
+    if(fileHandle.queryPermission){
+      return fileHandle.queryPermission({mode:'readwrite'}).then(function(state){
+        filePerm = state;
+        if(state==='granted') onFileGranted();
+        else renderFileStatus();
+      });
+    }
+    filePerm = 'prompt';
+    renderFileStatus();
+  }).catch(function(){ fileHandle = null; renderFileStatus(); });
+}
+function renderFileStatus(){
+  var chip = $('#file-chip');
+  var banner = $('#file-banner');
+  var status = $('#file-status');
+  if(!status) return;
+  var name = fileHandle ? (fileHandle.name || '数据文件') : '';
+  var timeTxt = lastFileSaveAt ? (' · 最后保存 '+lastFileSaveAt.getHours()+':'+pad(lastFileSaveAt.getMinutes())+':'+pad(lastFileSaveAt.getSeconds())) : '';
+  if(chip) chip.style.display = (fileHandle && filePerm==='granted') ? '' : 'none';
+  if(banner){
+    banner.innerHTML = (fileHandle && filePerm!=='granted')
+      ? '<div class="banner warn">⚠️ 已绑定数据文件「'+esc(name)+'」，但浏览器需要重新授权才能自动保存。<button class="btn mini" onclick="resumeAutoSave()">点击恢复</button></div>'
+      : '';
+  }
+  if(!fileSupported){
+    status.innerHTML = '<div class="banner warn">当前浏览器不支持「绑定数据文件」（需要 Edge 或 Chrome 打开）。数据照常存在浏览器里，请定期用下面的按钮导出备份。</div>';
+    return;
+  }
+  if(fileHandle && filePerm==='granted'){
+    status.innerHTML = '<div class="banner info">✅ 已绑定数据文件，每次改动都会自动存进去：「'+esc(name)+'」'+timeTxt+
+      '<div class="mt8" style="display:flex;gap:8px;flex-wrap:wrap">'+
+      '<button class="btn ghost mini" onclick="writeFileNow()">立即保存</button>'+
+      '<button class="btn ghost mini" onclick="restoreFromFile()">从文件恢复</button>'+
+      '<button class="btn ghost mini" onclick="bindDataFile()">更换文件</button>'+
+      '<button class="btn danger mini" onclick="unbindFile()">解除绑定</button></div></div>'+
+      '<p class="muted small mt8">建议把这个文件放进 OneDrive / 坚果云 等同步文件夹，等于免费云备份；换电脑时把页面和文件一起拷走就行。</p>';
+  }else if(fileHandle){
+    status.innerHTML = '<div class="banner warn">已绑定文件「'+esc(name)+'」，等待浏览器授权。<button class="btn mini" onclick="resumeAutoSave()">点击恢复自动保存</button> <button class="btn danger mini" onclick="unbindFile()">解除绑定</button></div>';
+  }else{
+    status.innerHTML = '<div class="banner info">数据目前只存在浏览器缓存里，清缓存可能会丢！建议绑定一个本地数据文件（选个常用文件夹保存，比如放进同步盘）：<div class="mt8"><button class="btn" onclick="bindDataFile()">绑定数据文件</button></div></div>';
+  }
+}
+
+/* ================= 总渲染 ================= */
+function renderAll(){
+  var tabs = ['home','balance','entries','stats','budget','repay','plan','settings'];
+  tabs.forEach(function(t){
+    $('#tab-'+t).className = 'tab' + (state.tab===t ? ' show' : '');
+  });
+  document.querySelectorAll('#nav button').forEach(function(b){ b.className = (b.dataset.tab===state.tab) ? 'active' : ''; });
+
+  renderForm();
+  renderWallet();
+  renderBalance();
+  renderHome();
+  renderEntries();
+  renderStats();
+  renderBudget();
+  renderCredit();
+  renderDebts();
+  renderRepay();
+  renderPlan();
+  renderSettings();
+  renderFileStatus();
+}
+
+/* ================= 初始化 ================= */
+$('#f-date').value = todayStr();
+$('#r-date').value = todayStr();
+$('#t-date').value = todayStr();
+$('#sip-manual-date').value = todayStr();
+$('#d-debt-start').value = curYM();
+(function(){
+  var opts = '';
+  PEOPLE.forEach(function(p){
+    opts += '<optgroup label="'+p.name+'">'+db.accounts.filter(function(a){ return a.owner===p.id; }).map(function(a){
+      return '<option value="'+a.id+'">'+a.short+'（'+a.label+'）</option>';
+    }).join('')+'</optgroup>';
+  });
+  $('#r-account').innerHTML = opts;
+  $('#r-account').value = 'jojo-bocom';
+})();
+if(!state.formCat) state.formCat = db.categories.expense[0] || null;
+renderAll();
+initFileBinding();
+</script>
+</body>
+</html>
