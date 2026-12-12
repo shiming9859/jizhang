@@ -35,8 +35,9 @@ section.tab.show{display:block}
 .card h3{font-size:15px;margin-bottom:10px}
 .card h3 .hint{font-weight:400;font-size:12px;color:var(--muted);margin-left:6px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:640px){.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media(max-width:640px){.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}}
 .stat{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 1px 4px rgba(30,50,80,.06)}
 .stat .t{font-size:12px;color:var(--muted)}
 .stat .v{font-size:20px;font-weight:700;margin-top:2px}
@@ -132,7 +133,7 @@ details.acc-details summary{cursor:pointer;font-size:12px;color:var(--muted)}
 
   <!-- ================= 首页 ================= -->
   <section class="tab" id="tab-home">
-    <div class="grid3" id="home-stats"></div>
+    <div class="grid4" id="home-stats"></div>
 
     <div class="card" id="wallet-card">
       <h3>💰 钱包总览 <span class="hint">点进「余额」页可以填余额、转账、换汇</span></h3>
@@ -220,6 +221,7 @@ details.acc-details summary{cursor:pointer;font-size:12px;color:var(--muted)}
         <button class="btn ghost mini" onclick="shiftMonth('entryMonth',-1)">◀ 上月</button>
         <div class="ym" id="entry-ym"></div>
         <button class="btn ghost mini" onclick="shiftMonth('entryMonth',1)">下月 ▶</button>
+        <select id="entry-day" onchange="setEntryDay(this.value)" style="padding:4px 8px"></select>
         <span class="muted small" id="entry-summary"></span>
       </div>
       <div id="entry-list"></div>
@@ -233,7 +235,9 @@ details.acc-details summary{cursor:pointer;font-size:12px;color:var(--muted)}
         <button class="btn ghost mini" onclick="shiftMonth('statsMonth',-1)">◀ 上月</button>
         <div class="ym" id="stats-ym"></div>
         <button class="btn ghost mini" onclick="shiftMonth('statsMonth',1)">下月 ▶</button>
+        <select id="stats-day" onchange="setStatsDay(this.value)" style="padding:4px 8px"></select>
       </div>
+      <div class="muted small center" id="stats-daysum"></div>
       <div class="grid2">
         <div class="center" id="stats-donut"></div>
         <div class="legend" id="stats-legend"></div>
@@ -570,7 +574,17 @@ function shiftMonth(key, dir){
   var ym = state[key], p = ym.split('-');
   var d = new Date(parseInt(p[0],10), parseInt(p[1],10)-1+dir, 1);
   state[key] = d.getFullYear()+'-'+pad(d.getMonth()+1);
+  state.entryDay = '';
+  state.statsDay = '';
   renderAll();
+}
+function daysInMonth(ym){ var p=ym.split('-'); return new Date(parseInt(p[0],10), parseInt(p[1],10), 0).getDate(); }
+function setEntryDay(v){ state.entryDay = v; renderAll(); }
+function setStatsDay(v){ state.statsDay = v; renderAll(); }
+function gotoToday(){
+  state.entryMonth = curYM();
+  state.entryDay = todayStr();
+  gotoTab('entries');
 }
 function download(name, content, mime){
   var blob = new Blob([content], {type:mime});
@@ -637,7 +651,9 @@ var state = {
   formDeposit:'',
   editingId:null,
   entryMonth:curYM(),
+  entryDay:'',
   statsMonth:curYM(),
+  statsDay:'',
   repayMonth:curYM()
 };
 
@@ -773,7 +789,7 @@ function renderWallet(){
     personTotals[p.id] = tot;
     if(tot!==null){ household += tot; householdSet = true; }
     var due = db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; })
-      .reduce(function(s,a){ return s + creditBillInfo(a.id).billTotal; }, 0);
+      .reduce(function(s,a){ return s + creditDue(a.id); }, 0);
     personDue[p.id] = due;
     totalDue += due;
   });
@@ -808,7 +824,7 @@ function renderBalance(){
     var tot = personAvailable(p.id);
     if(tot!==null){ household += tot; anySet = true; }
     totalDue += db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; })
-      .reduce(function(s,a){ return s + creditBillInfo(a.id).billTotal; }, 0);
+      .reduce(function(s,a){ return s + creditDue(a.id); }, 0);
   });
   $('#balance-summary').innerHTML = anySet
     ? '<div class="banner info">💰 家庭总余额 ¥'+fmt(household)+' · 本期白条+花呗共应还 ¥'+fmt(totalDue)+(household>=totalDue?'，够还 ✅':'，还差 ¥'+fmt(totalDue-household)+' ⚠️')+'</div>'
@@ -877,7 +893,12 @@ function renderTransferList(){
 /* ================= 首页 ================= */
 function renderHome(){
   var ym = curYM(), s = monthStats(ym);
+  var today = todayStr(), tExp = 0, tCnt = 0;
+  db.entries.forEach(function(e){
+    if(e.type==='expense' && e.date===today){ tExp += e.amount; tCnt++; }
+  });
   $('#home-stats').innerHTML =
+    '<div class="stat" style="cursor:pointer" onclick="gotoToday()" title="点我看今天的明细"><div class="t">今日支出</div><div class="v exp">¥'+fmt(tExp)+'</div><div class="muted small">'+tCnt+' 笔 · 点击看当天明细</div></div>'+
     '<div class="stat"><div class="t">'+ymLabel(ym)+' 收入</div><div class="v inc">¥'+fmt(s.inc)+'</div></div>'+
     '<div class="stat"><div class="t">'+ymLabel(ym)+' 支出</div><div class="v exp">¥'+fmt(s.exp)+'</div></div>'+
     '<div class="stat"><div class="t">本月结余</div><div class="v" style="color:'+(s.inc-s.exp>=0?'var(--accent)':'var(--red)')+'">¥'+fmt(s.inc-s.exp)+'</div></div>';
@@ -1139,15 +1160,25 @@ function renderPlan(){
 function renderEntries(){
   var ym = state.entryMonth;
   $('#entry-ym').textContent = ymLabel(ym);
+  var selHtml = '<option value="">整月</option>';
+  var nd = daysInMonth(ym);
+  for(var i=1;i<=nd;i++){ selHtml += '<option value="'+ym+'-'+pad(i)+'">'+i+' 日</option>'; }
+  var ds = $('#entry-day'); ds.innerHTML = selHtml; ds.value = state.entryDay || '';
   var s = monthStats(ym);
-  var repTotal = db.repayments.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
-  var sipTotal = db.sipRecords.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
-  $('#entry-summary').textContent = '收入 ¥'+fmt(s.inc)+' · 支出 ¥'+fmt(s.exp)+' · 还款 ¥'+fmt(repTotal)+' · 定投 ¥'+fmt(sipTotal);
-
   var list = db.entries.filter(function(e){ return e.date.indexOf(ym)===0; })
     .sort(function(a,b){ return b.date.localeCompare(a.date) || (b.id>a.id?1:-1); });
+  if(state.entryDay){
+    list = list.filter(function(e){ return e.date===state.entryDay; });
+    var dInc = 0, dExp = 0;
+    list.forEach(function(e){ if(e.type==='income') dInc += e.amount; else dExp += e.amount; });
+    $('#entry-summary').textContent = parseInt(state.entryDay.slice(8,10),10)+' 日：收入 ¥'+fmt(dInc)+' · 支出 ¥'+fmt(dExp);
+  }else{
+    var repTotal = db.repayments.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
+    var sipTotal = db.sipRecords.filter(function(r){ return r.date.indexOf(ym)===0; }).reduce(function(a,r){ return a+r.amount; },0);
+    $('#entry-summary').textContent = '收入 ¥'+fmt(s.inc)+' · 支出 ¥'+fmt(s.exp)+' · 还款 ¥'+fmt(repTotal)+' · 定投 ¥'+fmt(sipTotal);
+  }
   if(!list.length){
-    $('#entry-list').innerHTML = '<span class="muted">这个月还没有记录。</span>';
+    $('#entry-list').innerHTML = '<span class="muted">'+(state.entryDay?'这一天还没有记录。':'这个月还没有记录。')+'</span>';
     return;
   }
   var html = '', lastDate = '';
@@ -1165,19 +1196,34 @@ function renderEntries(){
 function renderStats(){
   var ym = state.statsMonth;
   $('#stats-ym').textContent = ymLabel(ym);
+  var selHtml = '<option value="">整月</option>';
+  var nd = daysInMonth(ym);
+  for(var i=1;i<=nd;i++){ selHtml += '<option value="'+ym+'-'+pad(i)+'">'+i+' 日</option>'; }
+  var ds = $('#stats-day'); ds.innerHTML = selHtml; ds.value = state.statsDay || '';
+  var dayMode = !!state.statsDay;
+  var dInc = 0, dExp = 0;
+  db.entries.forEach(function(e){
+    var ok = dayMode ? (e.date===state.statsDay) : (e.date.indexOf(ym)===0);
+    if(!ok) return;
+    if(e.type==='income') dInc += e.amount; else if(e.type==='expense') dExp += e.amount;
+  });
+  $('#stats-daysum').textContent = dayMode
+    ? (parseInt(state.statsDay.slice(8,10),10)+' 日：收入 ¥'+fmt(dInc)+' · 支出 ¥'+fmt(dExp))
+    : '';
   var byCat = {};
   db.entries.forEach(function(e){
-    if(e.type==='expense' && e.date.indexOf(ym)===0) byCat[e.category] = (byCat[e.category]||0)+e.amount;
+    var ok = dayMode ? (e.date===state.statsDay) : (e.date.indexOf(ym)===0);
+    if(e.type==='expense' && ok) byCat[e.category] = (byCat[e.category]||0)+e.amount;
   });
   var items = Object.keys(byCat).map(function(k){ return {label:k, value:byCat[k]}; })
     .sort(function(a,b){ return b.value-a.value; });
   var total = items.reduce(function(a,i){ return a+i.value; },0);
 
   if(!total){
-    $('#stats-donut').innerHTML = '<p class="muted">本月还没有支出记录</p>';
+    $('#stats-donut').innerHTML = '<p class="muted">'+(dayMode?'这一天还没有支出记录':'本月还没有支出记录')+'</p>';
     $('#stats-legend').innerHTML = '';
   }else{
-    $('#stats-donut').innerHTML = donutSVG(items, total);
+    $('#stats-donut').innerHTML = donutSVG(items, total, dayMode ? '当日支出' : '本月支出');
     $('#stats-legend').innerHTML = items.map(function(it, i){
       var pct = Math.round(it.value/total*100);
       return '<div><span class="dot" style="background:'+PALETTE[i%PALETTE.length]+'"></span>'+esc(it.label)+
@@ -1196,7 +1242,7 @@ function renderStats(){
       '</div><div class="bar-label">'+parseInt(s.m.split('-')[1],10)+'月</div></div>';
   }).join('');
 }
-function donutSVG(items, total){
+function donutSVG(items, total, label){
   var r=70, cx=95, cy=95, ang=-Math.PI/2, paths='';
   items.forEach(function(it, i){
     var frac = it.value/total;
@@ -1213,7 +1259,7 @@ function donutSVG(items, total){
     ang = a2;
   });
   return '<svg width="190" height="190" viewBox="0 0 190 190">'+paths+
-    '<text x="95" y="90" text-anchor="middle" font-size="13" fill="#8a94a6">本月支出</text>'+
+    '<text x="95" y="90" text-anchor="middle" font-size="13" fill="#8a94a6">'+(label||'本月支出')+'</text>'+
     '<text x="95" y="112" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2937">¥'+fmt(total)+'</text></svg>';
 }
 
@@ -1319,11 +1365,14 @@ function creditBillInfo(accId){
   var billTotal = inBill.reduce(function(s,e){ return s+e.amount; },0);
   var accumTotal = accum.reduce(function(s,e){ return s+e.amount; },0);
   var platform = accId.split('-')[1];
-  var repaid = db.repayments.some(function(r){
-    return r.person===a.owner && r.platform===platform && r.date.indexOf(ym)===0;
-  });
-  return {acc:a, cfg:cfg, inBill:inBill, billTotal:billTotal, accumTotal:accumTotal, repaid:repaid};
+  var repaidAmt = db.repayments.reduce(function(s,r){
+    return (r.person===a.owner && r.platform===platform && r.date.indexOf(ym)===0) ? s+r.amount : s;
+  },0);
+  var repaid = repaidAmt > 0;
+  var due = Math.max(0, billTotal + accumTotal - repaidAmt);
+  return {acc:a, cfg:cfg, inBill:inBill, billTotal:billTotal, accumTotal:accumTotal, repaid:repaid, repaidAmt:repaidAmt, due:due};
 }
+function creditDue(accId){ return creditBillInfo(accId).due; }
 function renderCredit(){
   var rows = '';
   ['jojo','misaki'].forEach(function(pid){
@@ -1341,7 +1390,7 @@ function renderCredit(){
   var html = '', grandTotal = 0, grandDebt = 0;
   PEOPLE.forEach(function(p){
     var credits = db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; });
-    var sub = credits.reduce(function(s,a){ return s + creditBillInfo(a.id).billTotal; },0);
+    var sub = credits.reduce(function(s,a){ return s + creditDue(a.id); },0);
     grandTotal += sub;
     html += '<div class="person-block"><div class="flex-between"><b style="color:'+p.color+'">'+p.name+'</b><span>小计 <b class="amt-exp">¥'+fmt(sub)+'</b></span></div>';
     credits.forEach(function(a){
@@ -1349,11 +1398,12 @@ function renderCredit(){
       var debt = debtTotalFor(a.id);
       grandDebt += debt;
       var statusTag = info.repaid ? '<span class="tag ok">本月已还</span>'
-        : (todayD > info.cfg.dueDay ? '<span class="tag late">已过还款日，记得还！</span>' : '<span class="tag late">待还款</span>');
+        : (info.due<=0 ? '<span class="tag">本期无需还</span>'
+        : (todayD > info.cfg.dueDay ? '<span class="tag late">已过还款日，记得还！</span>' : '<span class="tag late">待还款</span>'));
       html += '<div style="margin:8px 0 2px"><div class="flex-between"><span>'+a.label+'</span>'+
-        '<span>本期应还 <b class="amt-exp">¥'+fmt(info.billTotal)+'</b> '+statusTag+'</span></div>'+
-        '<div class="muted small">'+info.cfg.billingDay+' 号出账 · '+info.cfg.dueDay+' 号还款 · 下期已累积 ¥'+fmt(info.accumTotal)+'</div>'+
-        '<div class="muted small">欠款合计 <b>¥'+fmt(info.billTotal+info.accumTotal+debt)+'</b>（消费 ¥'+fmt(info.billTotal+info.accumTotal)+(debt?' ＋ 分期 ¥'+fmt(debt):'')+'）</div>';
+        '<span>本期应还 <b class="amt-exp">¥'+fmt(info.due)+'</b> '+statusTag+'</span></div>'+
+        '<div class="muted small">'+info.cfg.billingDay+' 号出账 · '+info.cfg.dueDay+' 号还款 · 其中已出账 ¥'+fmt(info.billTotal)+' · 未出账 ¥'+fmt(info.accumTotal)+(info.repaidAmt?' · 本月已还 ¥'+fmt(info.repaidAmt):'')+'</div>'+
+        '<div class="muted small">欠款合计 <b>¥'+fmt(info.due+debt)+'</b>（消费 ¥'+fmt(info.due)+(debt?' ＋ 分期 ¥'+fmt(debt):'')+'）</div>';
       if(info.inBill.length){
         html += '<details class="acc-details"><summary>查看 '+info.inBill.length+' 笔构成</summary><table class="tbl"><tbody>'+
           info.inBill.map(function(e){
