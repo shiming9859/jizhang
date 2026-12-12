@@ -36,6 +36,8 @@ section.tab.show{display:block}
 .card h3 .hint{font-weight:400;font-size:12px;color:var(--muted);margin-left:6px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#home-stats{margin-bottom:14px}
+@media(max-width:400px){.stat .v{font-size:15px}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:640px){.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}}
 .stat{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 1px 4px rgba(30,50,80,.06)}
@@ -278,7 +280,7 @@ details.acc-details summary{cursor:pointer;font-size:12px;color:var(--muted)}
     </div>
 
     <div class="card">
-      <h3>📋 欠款账单（分期） <span class="hint">之前分期买的东西记在这里，每月自动算进欠款，还完一期少一期</span></h3>
+      <h3>📋 欠款账单（分期） <span class="hint">分期没还完的，每月一期自动算进对应账户的「本期应还」；剩余全部期数算进「欠款合计」</span></h3>
       <div id="debt-list"></div>
       <div class="grid3 mt12">
         <div><label class="f">谁的</label><select id="d-debt-person" style="width:100%"><option value="jojo">jojo</option><option value="misaki">misaki</option></select></div>
@@ -789,11 +791,11 @@ function renderWallet(){
     personTotals[p.id] = tot;
     if(tot!==null){ household += tot; householdSet = true; }
     var due = db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; })
-      .reduce(function(s,a){ return s + creditDue(a.id); }, 0);
+      .reduce(function(s,a){ return s + creditPayNow(a.id); }, 0);
     personDue[p.id] = due;
     totalDue += due;
   });
-  html += '<div class="grid3">';
+  html += '<div class="grid4">';
   PEOPLE.forEach(function(p){
     html += '<div class="stat"><div class="t" style="color:'+p.color+';font-weight:700">'+p.name+' 可用</div>'+
       '<div class="v">'+(personTotals[p.id]===null?'<span class="muted" style="font-size:14px">未设置</span>':'¥'+fmt(personTotals[p.id]))+'</div>'+
@@ -801,7 +803,16 @@ function renderWallet(){
   });
   html += '<div class="stat"><div class="t">家庭总余额</div>'+
     '<div class="v">¥'+fmt(household)+'</div>'+
-    '<div class="muted small">本期共应还 ¥'+fmt(totalDue)+'</div></div>';
+    '<div class="muted small">jojo ＋ misaki</div></div>';
+  var expDue = 0, instDue = 0;
+  db.accounts.forEach(function(a){
+    if(a.kind!=='credit') return;
+    expDue += Math.max(0, creditBillInfo(a.id).due);
+    instDue += debtThisMonth(a.id);
+  });
+  html += '<div class="stat"><div class="t">本月应还总计</div>'+
+    '<div class="v" style="color:var(--red)">¥'+fmt(totalDue)+'</div>'+
+    '<div class="muted small">消费 ¥'+fmt(expDue)+' · 本月分期 ¥'+fmt(instDue)+'</div></div>';
   html += '</div>';
 
   if(!anySet){
@@ -824,7 +835,7 @@ function renderBalance(){
     var tot = personAvailable(p.id);
     if(tot!==null){ household += tot; anySet = true; }
     totalDue += db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; })
-      .reduce(function(s,a){ return s + creditDue(a.id); }, 0);
+      .reduce(function(s,a){ return s + creditPayNow(a.id); }, 0);
   });
   $('#balance-summary').innerHTML = anySet
     ? '<div class="banner info">💰 家庭总余额 ¥'+fmt(household)+' · 本期白条+花呗共应还 ¥'+fmt(totalDue)+(household>=totalDue?'，够还 ✅':'，还差 ¥'+fmt(totalDue-household)+' ⚠️')+'</div>'
@@ -1303,6 +1314,12 @@ function debtTotalFor(accId){
   return (db.debts||[]).filter(function(d){ return d.accountId===accId; })
     .reduce(function(s,d){ return s + debtInfo(d).outstanding; }, 0);
 }
+function debtThisMonth(accId){
+  return (db.debts||[]).reduce(function(s,d){
+    if(d.accountId!==accId) return s;
+    return debtInfo(d).remaining>0 ? s + d.monthly : s;
+  },0);
+}
 function addDebt(){
   var person = $('#d-debt-person').value;
   var platform = $('#d-debt-platform').value;
@@ -1373,6 +1390,10 @@ function creditBillInfo(accId){
   return {acc:a, cfg:cfg, inBill:inBill, billTotal:billTotal, accumTotal:accumTotal, repaid:repaid, repaidAmt:repaidAmt, due:due};
 }
 function creditDue(accId){ return creditBillInfo(accId).due; }
+function creditPayNow(accId){
+  var info = creditBillInfo(accId);
+  return Math.max(0, info.due) + debtThisMonth(accId);
+}
 function renderCredit(){
   var rows = '';
   ['jojo','misaki'].forEach(function(pid){
@@ -1390,20 +1411,21 @@ function renderCredit(){
   var html = '', grandTotal = 0, grandDebt = 0;
   PEOPLE.forEach(function(p){
     var credits = db.accounts.filter(function(a){ return a.owner===p.id && a.kind==='credit'; });
-    var sub = credits.reduce(function(s,a){ return s + creditDue(a.id); },0);
+    var sub = credits.reduce(function(s,a){ return s + creditPayNow(a.id); },0);
     grandTotal += sub;
     html += '<div class="person-block"><div class="flex-between"><b style="color:'+p.color+'">'+p.name+'</b><span>小计 <b class="amt-exp">¥'+fmt(sub)+'</b></span></div>';
     credits.forEach(function(a){
       var info = creditBillInfo(a.id);
       var debt = debtTotalFor(a.id);
+      var mt = debtThisMonth(a.id);
       grandDebt += debt;
       var statusTag = info.repaid ? '<span class="tag ok">本月已还</span>'
-        : (info.due<=0 ? '<span class="tag">本期无需还</span>'
+        : (info.due+mt<=0 ? '<span class="tag">本期无需还</span>'
         : (todayD > info.cfg.dueDay ? '<span class="tag late">已过还款日，记得还！</span>' : '<span class="tag late">待还款</span>'));
       html += '<div style="margin:8px 0 2px"><div class="flex-between"><span>'+a.label+'</span>'+
-        '<span>本期应还 <b class="amt-exp">¥'+fmt(info.due)+'</b> '+statusTag+'</span></div>'+
-        '<div class="muted small">'+info.cfg.billingDay+' 号出账 · '+info.cfg.dueDay+' 号还款 · 其中已出账 ¥'+fmt(info.billTotal)+' · 未出账 ¥'+fmt(info.accumTotal)+(info.repaidAmt?' · 本月已还 ¥'+fmt(info.repaidAmt):'')+'</div>'+
-        '<div class="muted small">欠款合计 <b>¥'+fmt(info.due+debt)+'</b>（消费 ¥'+fmt(info.due)+(debt?' ＋ 分期 ¥'+fmt(debt):'')+'）</div>';
+        '<span>本期应还 <b class="amt-exp">¥'+fmt(Math.max(0,info.due)+mt)+'</b> '+statusTag+'</span></div>'+
+        '<div class="muted small">'+info.cfg.billingDay+' 号出账 · '+info.cfg.dueDay+' 号还款 · 消费已出账 ¥'+fmt(info.billTotal)+' · 未出账 ¥'+fmt(info.accumTotal)+(mt?' · 本月分期 ¥'+fmt(mt):'')+(info.repaidAmt?' · 本月已还 ¥'+fmt(info.repaidAmt):'')+'</div>'+
+        '<div class="muted small">欠款合计 <b>¥'+fmt(Math.max(0,info.due)+debt)+'</b>（消费 ¥'+fmt(Math.max(0,info.due))+(debt?' ＋ 分期剩余 ¥'+fmt(debt):'')+'）</div>';
       if(info.inBill.length){
         html += '<details class="acc-details"><summary>查看 '+info.inBill.length+' 笔构成</summary><table class="tbl"><tbody>'+
           info.inBill.map(function(e){
